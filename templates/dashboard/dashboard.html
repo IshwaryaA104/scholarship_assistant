@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+
+{% set pct = (completeness or 0)|float|round|int %}
+{% set avg = (readiness.average if readiness else 0)|int(0) %}
+{% set doc_pct = (doc_summary.percent if doc_summary else 0)|int(0) %}
+{% set notif_list = notifications or [] %}
+{% set best = readiness.best if readiness else none %}
+
+{% set tracked_items = [] %}
+{% set tracked_total = namespace(value=0) %}
+{% if tracking_counts is mapping %}
+  {% for k, val in tracking_counts.items() %}
+    {% set n = val|int(0) %}
+    {% set _ = tracked_items.append({'status': k|string, 'count': n}) %}
+    {% set tracked_total.value = tracked_total.value + n %}
+  {% endfor %}
+{% endif %}
+
+<!-- Welcome banner -->
+<div class="card mb-3 db-banner">
+  <div class="d-flex justify-between align-center flex-wrap gap-2">
+    <div>
+      <h2 style="margin-bottom:.25rem;">Welcome, {{ session.get('user_name') or 'Student' }} 👋</h2>
+      <p style="margin:0;opacity:.9;">
+        {% if pct < 100 %}Complete your profile so we can match scholarships accurately.
+        {% else %}Your profile is complete. Check your readiness below.{% endif %}
+      </p>
+    </div>
+    <a href="{{ url_for('recommendations.index') }}" class="btn btn-light">View recommendations</a>
+  </div>
+</div>
+
+<!-- Stat cards -->
+<div class="grid grid-4 mb-3">
+  <div class="card stat-card">
+    <div class="stat-icon indigo">🎓</div>
+    <div><div class="stat-value">{{ total_scholarships|int(0) }}</div><div class="stat-label">Scholarships available</div></div>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-icon green">📈</div>
+    <div><div class="stat-value">{{ avg }}%</div><div class="stat-label">Average readiness</div></div>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-icon cyan">📁</div>
+    <div><div class="stat-value">{{ doc_pct }}%</div><div class="stat-label">Documents ready</div></div>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-icon amber">🚨</div>
+    <div><div class="stat-value">{{ deadline_summary.urgent if deadline_summary else 0 }}</div><div class="stat-label">Urgent deadlines</div></div>
+  </div>
+</div>
+
+<div class="grid grid-2-1 mb-3">
+
+  <!-- LEFT COLUMN -->
+  <div class="db-col">
+
+    <!-- Readiness -->
+    <div class="card">
+      <div class="card-header">
+        <h4 class="card-title">📈 Scholarship readiness</h4>
+        <a href="{{ url_for('readiness.index') }}" class="small">See all →</a>
+      </div>
+      {% if best %}
+        <div class="db-ready">
+          <div class="text-center">
+            <div class="score-ring db-ring" data-value="{{ avg }}" data-color="{{ 'var(--success)' if avg >= 80 else ('var(--warning)' if avg >= 50 else 'var(--danger)') }}">
+              <div class="score-ring-text">
+                <div class="score-number">{{ avg }}%</div>
+                <div class="score-caption">average</div>
+              </div>
+            </div>
+          </div>
+          <div class="db-ready-text">
+            <p class="small text-muted" style="margin:0;">Best match right now</p>
+            <h4 style="margin:.1rem 0;">{{ best.scholarship.name|replace('SAMPLE - ', '') }}</h4>
+            <p class="small" style="margin:0 0 .5rem;">
+              Readiness {{ best.score }}% · {{ best.level }}
+              {% if best.days_left is not none %} · {{ best.days_left }} day{{ '' if best.days_left == 1 else 's' }} left{% endif %}
+            </p>
+            {% if best.actions %}
+              <p class="small db-tip" style="margin:0 0 .6rem;"><strong>Next step:</strong> {{ best.actions[0].title }}</p>
+            {% else %}
+              <p class="small db-tip" style="margin:0 0 .6rem;"><strong>All set.</strong> Nothing left to fix.</p>
+            {% endif %}
+            <a href="{{ url_for('readiness.detail', scholarship_id=best.scholarship.id) }}" class="btn btn-primary btn-sm">View action plan</a>
+            <span class="small text-muted" style="margin-left:.5rem;">{{ readiness.ready }} of {{ readiness.count }} ready</span>
+          </div>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <div class="empty-icon">📭</div>
+          <p>No open scholarships to analyze yet.</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Upcoming deadlines -->
+    <div class="card">
+      <div class="card-header">
+        <h4 class="card-title">⏰ Upcoming deadlines</h4>
+        <a href="{{ url_for('deadlines.index') }}" class="small">Open tracker →</a>
+      </div>
+      {% if upcoming %}
+        <ul class="checklist">
+          {% for i in upcoming %}
+            <li class="db-row">
+              <div class="db-row-main">
+                <div class="fw-bold">{{ i.scholarship.name|replace('SAMPLE - ', '') }}</div>
+                <div class="small text-muted">Closes {{ i.scholarship.closes_on }} · your status: {{ i.status_label }}</div>
+              </div>
+              <span class="badge db-badge db-{{ i.tone }}">{{ i.days_left }} day{{ '' if i.days_left == 1 else 's' }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="empty-state">
+          <div class="empty-icon">🎉</div>
+          <p>No open deadlines right now.</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Missing documents -->
+    <div class="card">
+      <div class="card-header">
+        <h4 class="card-title">📁 Documents to collect</h4>
+        <a href="{{ url_for('documents.index') }}" class="small">Open documents →</a>
+      </div>
+      <div class="d-flex justify-between small mb-1">
+        <span>{{ doc_summary.available if doc_summary else 0 }} of {{ doc_summary.total if doc_summary else 0 }} ready</span>
+        <span>{{ doc_pct }}%</span>
+      </div>
+      <div class="progress mb-2"><div class="progress-bar" data-width="{{ doc_pct }}"></div></div>
+      {% if missing_docs %}
+        <ul class="checklist">
+          {% for d in missing_docs %}
+            <li class="check-pending">
+              {{ d.name }}
+              <span class="small text-muted"> · needed by {{ d.needed_by }} scholarship{{ '' if d.needed_by == 1 else 's' }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="small text-muted" style="margin:0;">All documents are marked available. 🎉</p>
+      {% endif %}
+    </div>
+
+    <!-- Notifications -->
+    <div class="card">
+      <div class="card-header">
+        <h4 class="card-title">🔔 Notifications</h4>
+        <span class="badge badge-primary">{{ notif_list|length }} unread</span>
+      </div>
+      {% if notif_list %}
+        <ul class="checklist">
+          {% for n in notif_list %}
+            <li class="check-partial">
+              <div>
+                <div class="fw-bold">{{ n['title'] }}</div>
+                <div class="small">{{ n['message'] }}</div>
+                {% if n['created_at'] %}<div class="small text-muted">{{ n['created_at'] }}</div>{% endif %}
+              </div>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="empty-state">
+          <div class="empty-icon">✨</div>
+          <p>You're all caught up. No new notifications.</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- RIGHT COLUMN -->
+  <div class="db-col">
+
+    <div class="card text-center">
+      <h4 class="card-title mb-2">Profile completeness</h4>
+      <div class="score-ring db-ring" data-value="{{ pct }}" data-color="{{ 'var(--success)' if pct >= 80 else ('var(--warning)' if pct >= 50 else 'var(--danger)') }}">
+        <div class="score-ring-text">
+          <div class="score-number">{{ pct }}%</div>
+          <div class="score-caption">complete</div>
+        </div>
+      </div>
+      <p class="small text-muted mt-2">
+        {% if not profile %}You haven't created your profile yet.
+        {% elif pct < 100 %}Add the remaining details for better matches.
+        {% else %}Everything is filled in.{% endif %}
+      </p>
+      <a href="{{ url_for('profile.edit_profile') }}" class="btn btn-primary btn-block btn-sm">
+        {{ 'Edit profile' if profile else 'Create profile' }}
+      </a>
+    </div>
+
+    <div class="card">
+      <h4 class="card-title mb-2">📝 Application status</h4>
+      {% if tracked_total.value > 0 %}
+        {% for item in tracked_items %}
+          {% if item.count > 0 %}
+          <div class="mb-2">
+            <div class="d-flex justify-between small mb-1">
+              <span class="fw-bold">{{ item.status|replace('_', ' ')|title }}</span>
+              <span>{{ item.count }}</span>
+            </div>
+            <div class="progress">
+              <div class="progress-bar" data-width="{{ (item.count * 100 / tracked_total.value)|round|int }}"></div>
+            </div>
+          </div>
+          {% endif %}
+        {% endfor %}
+      {% else %}
+        <p class="small text-muted" style="margin:0 0 .6rem;">You're not tracking any applications yet.</p>
+        <a href="{{ url_for('deadlines.index') }}" class="btn btn-outline btn-block btn-sm">Start tracking</a>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <h4 class="card-title mb-2">Quick actions</h4>
+      <div class="db-actions">
+        <a href="{{ url_for('recommendations.index') }}" class="btn btn-outline btn-block btn-sm">🎯 Recommendations</a>
+        <a href="{{ url_for('documents.index') }}" class="btn btn-outline btn-block btn-sm">📁 My documents</a>
+        <a href="{{ url_for('readiness.index') }}" class="btn btn-outline btn-block btn-sm">📈 Readiness analyzer</a>
+        <a href="{{ url_for('assistant.index') }}" class="btn btn-outline btn-block btn-sm">🤖 Ask the assistant</a>
+      </div>
+    </div>
+
+    <div class="disclaimer">
+      Scholarship data is sample data for demonstration. Always verify details on the official scholarship website.
+    </div>
+  </div>
+</div>
+
+<style>
+  .db-banner { background: linear-gradient(135deg, var(--primary), #7c3aed 60%, var(--accent)); color: #fff; border: 0; }
+  .db-col { display: flex; flex-direction: column; gap: 1.2rem; }
+  .db-ready { display: flex; gap: 1.2rem; align-items: center; flex-wrap: wrap; }
+  .db-ready-text { flex: 1; min-width: 220px; }
+  .db-tip { padding: .5rem .7rem; border-radius: 8px; background: rgba(79, 70, 229, .08); }
+  .db-row { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
+  .db-row-main { flex: 1; }
+  .db-badge { color: #fff; background: var(--primary); }
+  .db-danger { background: var(--danger); }
+  .db-warning { background: var(--warning); }
+  .db-success { background: var(--success); }
+  .db-actions { display: flex; flex-direction: column; gap: .6rem; }
+</style>
+
+<script>
+  document.querySelectorAll('.progress-bar[data-width]').forEach(function (el) {
+    el.style.width = el.getAttribute('data-width') + '%';
+  });
+  document.querySelectorAll('.score-ring[data-value]').forEach(function (el) {
+    el.style.setProperty('--value', el.getAttribute('data-value'));
+    var c = el.getAttribute('data-color');
+    if (c) { el.style.setProperty('--ring-color', c); }
+  });
+</script>
+
+{% endblock %}

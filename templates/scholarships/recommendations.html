@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Scholarship Recommendations{% endblock %}
+{% block page_title %}Scholarship Recommendations{% endblock %}
+
+{% block content %}
+
+{% set tabs = [
+  ('all', 'All', counts.total),
+  ('eligible', 'Eligible', counts.eligible),
+  ('needs_info', 'Needs more info', counts.needs_info),
+  ('not_eligible', 'Not eligible', counts.not_eligible)
+] %}
+
+{% if not has_profile %}
+<div class="card mb-3 profile-warning">
+  <div class="d-flex justify-between align-center flex-wrap gap-2">
+    <div>
+      <h4 class="card-title" style="margin-bottom:.25rem;">Complete your profile for accurate matches</h4>
+      <p class="small text-muted" style="margin:0;">Without profile details, most conditions can only be shown as "needs more info".</p>
+    </div>
+    <a href="{{ url_for('profile.edit_profile') }}" class="btn btn-primary btn-sm">Create profile</a>
+  </div>
+</div>
+{% endif %}
+
+<!-- Filter tabs -->
+<div class="d-flex flex-wrap gap-2 mb-3">
+  {% for key, label, n in tabs %}
+    <a href="{{ url_for('recommendations.index', status=key) }}"
+       class="btn btn-sm {{ 'btn-primary' if status_filter == key else 'btn-outline' }}">
+      {{ label }} ({{ n }})
+    </a>
+  {% endfor %}
+</div>
+
+{% if reports %}
+<div class="grid grid-2 mb-3">
+  {% for r in reports %}
+    {% set s = r.scholarship %}
+    <div class="card rec-card tone-{{ r.tone }}">
+
+      <div class="d-flex justify-between align-center flex-wrap gap-2">
+        <span class="badge tone-badge">{{ r.status_label }}</span>
+        {% if r.is_closed %}
+          <span class="badge badge-muted">Closed</span>
+        {% elif r.days_left is not none %}
+          <span class="small text-muted">⏰ {{ r.days_left }} day{{ '' if r.days_left == 1 else 's' }} left</span>
+        {% endif %}
+      </div>
+
+      <div>
+        <h4 class="card-title" style="margin-bottom:.15rem;">{{ s.name }}</h4>
+        <div class="small text-muted">{{ s.provider or 'Provider not listed' }}</div>
+      </div>
+
+      <div class="d-flex justify-between small">
+        <span>
+          {% if s.amount %}💰 ₹{{ "{:,}".format(s.amount|int(0)) }}{% else %}💰 Amount not listed{% endif %}
+        </span>
+        <span>{% if s.closes_on %}📅 Closes {{ s.closes_on }}{% else %}📅 No deadline listed{% endif %}</span>
+      </div>
+
+      <div>
+        <div class="d-flex justify-between small mb-1">
+          <span class="fw-bold">Match score</span>
+          <span>{{ r.match_score }}%</span>
+        </div>
+        <div class="progress">
+          <div class="progress-bar tone-bar" data-width="{{ r.match_score }}"></div>
+        </div>
+      </div>
+
+      <p class="small" style="margin:0;">{{ r.summary }}</p>
+
+      {% if s.is_sample %}
+        <span class="small text-muted">Sample data for demonstration</span>
+      {% endif %}
+
+      <a href="{{ url_for('recommendations.detail', scholarship_id=s.id) }}"
+         class="btn btn-outline btn-block btn-sm rec-link">
+        View eligibility analysis →
+      </a>
+    </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card mb-3">
+  <div class="empty-state">
+    <div class="empty-icon">🔍</div>
+    <h4>No scholarships in this category</h4>
+    <p>Try another tab, or update your profile to improve your matches.</p>
+    <a href="{{ url_for('recommendations.index') }}" class="btn btn-primary">Show all</a>
+  </div>
+</div>
+{% endif %}
+
+<div class="disclaimer">{{ disclaimer }}</div>
+
+<style>
+  .rec-card { display: flex; flex-direction: column; gap: .7rem; }
+  .rec-link { margin-top: auto; }
+  .profile-warning { border-left: 4px solid var(--warning); }
+  .tone-success { --tone: var(--success); }
+  .tone-warning { --tone: var(--warning); }
+  .tone-danger  { --tone: var(--danger); }
+  .badge.tone-badge { background: var(--tone, var(--primary)); color: #fff; }
+  .progress-bar.tone-bar { background: var(--tone, var(--primary)); }
+</style>
+
+<script>
+  document.querySelectorAll('.progress-bar[data-width]').forEach(function (el) {
+    el.style.width = el.getAttribute('data-width') + '%';
+  });
+</script>
+
+{% endblock %}

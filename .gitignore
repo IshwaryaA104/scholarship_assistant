@@ -1,0 +1,13 @@
+database/scholarship.db
+uploads/*
+!uploads/.gitkeep
+__pycache__/
+*.pyc
+ml_models/*.pkl
+
+# Virtual environment and local settings
+.venv/
+venv/
+.env
+.vscode/
+Thumbs.db

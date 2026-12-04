@@ -1,0 +1,323 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Profile' if editing else 'My Profile' }}{% endblock %}
+{% block page_title %}{{ 'Edit Profile' if editing else 'My Profile' }}{% endblock %}
+
+{% block content %}
+
+{# ================================================================
+   Helpers
+   ================================================================ #}
+{% set p = profile or {} %}
+{% set pct = (percent or 0)|float|round|int %}
+{% set ring_color = 'var(--success)' if pct >= 80 else ('var(--warning)' if pct >= 50 else 'var(--danger)') %}
+
+{# Turn any stored value (None, 1, "1", 8.5 ...) into a safe string for comparing #}
+{% macro val(name) -%}
+  {%- set v = p.get(name) -%}
+  {{- '' if v is none else v|string -}}
+{%- endmacro %}
+
+{# Yes / No / Not answered display #}
+{% macro yes_no(name) -%}
+  {%- set v = val(name)|trim -%}
+  {%- if v == '1' -%}Yes{%- elif v == '0' -%}No{%- else -%}<span class="text-muted">Not answered</span>{%- endif -%}
+{%- endmacro %}
+
+{# Show a value or "Not provided" #}
+{% macro show(name) -%}
+  {%- set v = val(name)|trim -%}
+  {%- if v -%}{{ v }}{%- else -%}<span class="text-muted">Not provided</span>{%- endif -%}
+{%- endmacro %}
+
+{# Consent: stored as consent_given (1/0) or re-sent from form as consent="on" #}
+{% set consent_checked = val('consent_given')|trim == '1' or p.get('consent') == 'on' %}
+
+
+<div class="grid grid-2-1">
+
+{# ================================================================
+   LEFT: view mode OR edit form
+   ================================================================ #}
+<div>
+
+{% if not editing %}
+  {# ------------------------- VIEW MODE ------------------------- #}
+  {% if not p %}
+    <div class="card">
+      <div class="empty-state">
+        <div class="empty-icon">👤</div>
+        <h4>You haven't created your profile yet</h4>
+        <p>Your profile is used to match scholarships and check eligibility.</p>
+        <a href="{{ url_for('profile.edit_profile') }}" class="btn btn-primary">Create my profile</a>
+      </div>
+    </div>
+  {% else %}
+    <div class="card mb-3">
+      <div class="card-header">
+        <h4 class="card-title">🎓 Academic details</h4>
+        <a href="{{ url_for('profile.edit_profile') }}" class="btn btn-primary btn-sm">✏️ Edit profile</a>
+      </div>
+      <div class="grid grid-2">
+        <div><div class="small text-muted">Student name</div><div class="fw-bold">{{ session.get('user_name') or 'Student' }}</div></div>
+        <div><div class="small text-muted">Course</div><div class="fw-bold">{{ show('course') }}</div></div>
+        <div><div class="small text-muted">Department</div><div class="fw-bold">{{ show('department') }}</div></div>
+        <div><div class="small text-muted">Current year of study</div><div class="fw-bold">{% if val('year_of_study')|trim %}Year {{ val('year_of_study') }}{% else %}<span class="text-muted">Not provided</span>{% endif %}</div></div>
+        <div><div class="small text-muted">College type</div><div class="fw-bold">{{ show('college_type') }}</div></div>
+        <div><div class="small text-muted">CGPA</div><div class="fw-bold">{% if val('cgpa')|trim %}{{ val('cgpa') }} / 10{% else %}<span class="text-muted">Not provided</span>{% endif %}</div></div>
+      </div>
+    </div>
+
+    <div class="card mb-3">
+      <div class="card-header">
+        <h4 class="card-title">🏠 Personal &amp; eligibility details</h4>
+        <span class="badge badge-muted">🔒 Private</span>
+      </div>
+      <div class="grid grid-2">
+        <div><div class="small text-muted">Gender</div><div class="fw-bold">{{ show('gender') }}</div></div>
+        <div><div class="small text-muted">State</div><div class="fw-bold">{{ show('state') }}</div></div>
+        <div><div class="small text-muted">Community / category</div><div class="fw-bold">{{ show('category') }}</div></div>
+        <div>
+          <div class="small text-muted">Family annual income</div>
+          <div class="fw-bold">
+            {% if val('annual_income')|trim %}₹ {{ "{:,}".format(val('annual_income')|trim|int) }}{% else %}<span class="text-muted">Not provided</span>{% endif %}
+          </div>
+        </div>
+        <div><div class="small text-muted">Person with disability</div><div class="fw-bold">{{ yes_no('is_disabled') }}</div></div>
+        <div><div class="small text-muted">First graduate in family</div><div class="fw-bold">{{ yes_no('first_graduate') }}</div></div>
+      </div>
+      <div class="disclaimer mt-2">
+        These details are used only to check scholarship eligibility. They are visible only to you.
+      </div>
+    </div>
+  {% endif %}
+
+{% else %}
+  {# ------------------------- EDIT MODE ------------------------- #}
+  <form method="POST" action="{{ url_for('profile.edit_profile') }}" id="profileForm" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <!-- Academic details -->
+    <div class="card mb-3">
+      <div class="card-header">
+        <h4 class="card-title">🎓 Academic details</h4>
+        <span class="small text-muted"><span style="color:var(--danger);">*</span> required</span>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="course">Course <span style="color:var(--danger);">*</span></label>
+          <select class="form-control" id="course" name="course" required>
+            <option value="">Select course</option>
+            {% for c in courses %}
+              <option value="{{ c }}" {{ 'selected' if val('course') == c }}>{{ c }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="department">Department <span style="color:var(--danger);">*</span></label>
+          <input class="form-control" type="text" id="department" name="department" maxlength="80"
+                 placeholder="e.g. Computer Science (AI & ML)" required value="{{ val('department') }}">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="year_of_study">Current year of study <span style="color:var(--danger);">*</span></label>
+          <select class="form-control" id="year_of_study" name="year_of_study" required>
+            <option value="">Select year</option>
+            {% for y in range(1, 7) %}
+              <option value="{{ y }}" {{ 'selected' if val('year_of_study')|trim == y|string }}>Year {{ y }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="college_type">College type <span style="color:var(--danger);">*</span></label>
+          <select class="form-control" id="college_type" name="college_type" required>
+            <option value="">Select college type</option>
+            {% for ct in college_types %}
+              <option value="{{ ct }}" {{ 'selected' if val('college_type') == ct }}>{{ ct }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom:0;">
+        <label class="form-label" for="cgpa">CGPA (out of 10) <span style="color:var(--danger);">*</span></label>
+        <input class="form-control" type="number" id="cgpa" name="cgpa" min="0" max="10" step="0.01"
+               placeholder="e.g. 8.25" required value="{{ val('cgpa') }}">
+        <p class="form-hint">If your college uses percentage, divide it by 9.5 as an approximate CGPA.</p>
+      </div>
+    </div>
+
+    <!-- Personal & eligibility details -->
+    <div class="card mb-3">
+      <div class="card-header">
+        <h4 class="card-title">🏠 Personal &amp; eligibility details</h4>
+        <span class="badge badge-muted">🔒 Private</span>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="state">State <span style="color:var(--danger);">*</span></label>
+          <select class="form-control" id="state" name="state" required>
+            <option value="">Select state</option>
+            {% for s in states %}
+              <option value="{{ s }}" {{ 'selected' if val('state') == s }}>{{ s }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="gender">Gender</label>
+          <select class="form-control" id="gender" name="gender">
+            <option value="">Prefer not to answer here</option>
+            {% for g in genders %}
+              <option value="{{ g }}" {{ 'selected' if val('gender') == g }}>{{ g }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="category">Community / category <span class="small text-muted">(optional)</span></label>
+          <select class="form-control" id="category" name="category">
+            <option value="">Not provided</option>
+            {% for cat in categories %}
+              <option value="{{ cat }}" {{ 'selected' if val('category') == cat }}>{{ cat }}</option>
+            {% endfor %}
+          </select>
+          <p class="form-hint">Only used to match scholarships that have category-based criteria.</p>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="annual_income">Family annual income (₹) <span class="small text-muted">(optional)</span></label>
+          <input class="form-control" type="number" id="annual_income" name="annual_income" min="0" step="1"
+                 placeholder="e.g. 250000" value="{{ val('annual_income') }}">
+          <p class="form-hint">Many scholarships have an income limit. Leave blank if you prefer.</p>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="is_disabled">Person with disability</label>
+          <select class="form-control" id="is_disabled" name="is_disabled">
+            <option value=""  {{ 'selected' if val('is_disabled')|trim == '' }}>Not answered</option>
+            <option value="1" {{ 'selected' if val('is_disabled')|trim == '1' }}>Yes</option>
+            <option value="0" {{ 'selected' if val('is_disabled')|trim == '0' }}>No</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="first_graduate">First graduate in family</label>
+          <select class="form-control" id="first_graduate" name="first_graduate">
+            <option value=""  {{ 'selected' if val('first_graduate')|trim == '' }}>Not answered</option>
+            <option value="1" {{ 'selected' if val('first_graduate')|trim == '1' }}>Yes</option>
+            <option value="0" {{ 'selected' if val('first_graduate')|trim == '0' }}>No</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Consent -->
+    <div class="card mb-3">
+      <label class="form-check" style="align-items:flex-start;gap:.6rem;">
+        <input type="checkbox" name="consent" id="consent" {{ 'checked' if consent_checked }} style="margin-top:.25rem;">
+        <span>
+          <strong>I agree</strong> that ScholarAssist may use these details to check scholarship eligibility
+          and calculate my readiness score. I understand my data is not shared and that I can delete it at any time.
+          <span style="color:var(--danger);">*</span>
+        </span>
+      </label>
+      <p class="form-hint" id="consentHint" style="display:none;color:var(--danger);margin:.5rem 0 0;">
+        Please tick the consent box to save your profile.
+      </p>
+    </div>
+
+    <div class="d-flex gap-2 flex-wrap">
+      <button type="submit" class="btn btn-primary btn-lg">💾 Save profile</button>
+      <a href="{{ url_for('profile.view_profile') }}" class="btn btn-outline btn-lg">Cancel</a>
+    </div>
+  </form>
+{% endif %}
+
+</div>
+
+
+{# ================================================================
+   RIGHT: completeness + missing fields
+   ================================================================ #}
+<div style="display:flex;flex-direction:column;gap:1.2rem;">
+
+  <div class="card text-center">
+    <h4 class="card-title mb-2">Profile completeness</h4>
+    <div class="score-ring" data-value="{{ pct }}" data-ring-color="{{ ring_color }}">
+      <div class="score-ring-text">
+        <div class="score-number">{{ pct }}%</div>
+        <div class="score-caption">complete</div>
+      </div>
+    </div>
+    <p class="small text-muted mt-2">
+      {% if pct >= 100 %}
+        Your profile is complete. Great work!
+      {% else %}
+        A complete profile gives more accurate scholarship matches.
+      {% endif %}
+    </p>
+  </div>
+
+  <div class="card">
+    <h4 class="card-title mb-2">
+      {{ '✅ Nothing missing' if not missing else '📋 Still missing' }}
+    </h4>
+    {% if missing %}
+      <ul class="checklist">
+        {% for m in missing %}
+          <li class="check-pending">{{ m|string|replace('_', ' ')|title }}</li>
+        {% endfor %}
+      </ul>
+      {% if not editing %}
+        <a href="{{ url_for('profile.edit_profile') }}" class="btn btn-outline btn-block btn-sm mt-2">Fill missing details</a>
+      {% endif %}
+    {% else %}
+      <p class="small text-muted" style="margin:0;">All the fields used for matching are filled in.</p>
+    {% endif %}
+  </div>
+
+  <div class="disclaimer">
+    🔒 Sensitive details like income and category are optional. Leaving them blank may mean we can't check
+    scholarships that depend on them.
+  </div>
+</div>
+
+</div>
+
+{% if editing %}
+<script>
+  // Friendly client-side checks; the server (clean_profile_form) still validates everything.
+  (function () {
+    var form = document.getElementById('profileForm');
+    var consent = document.getElementById('consent');
+    var hint = document.getElementById('consentHint');
+
+    consent.addEventListener('change', function () {
+      if (consent.checked) hint.style.display = 'none';
+    });
+
+    form.addEventListener('submit', function (e) {
+      if (!consent.checked) {
+        e.preventDefault();
+        hint.style.display = 'block';
+        consent.focus();
+        return;
+      }
+      var cgpa = document.getElementById('cgpa');
+      var c = parseFloat(cgpa.value);
+      if (cgpa.value !== '' && (isNaN(c) || c < 0 || c > 10)) {
+        e.preventDefault();
+        alert('CGPA must be a number between 0 and 10.');
+        cgpa.focus();
+      }
+    });
+  })();
+</script>
+{% endif %}
+
+{% endblock %}

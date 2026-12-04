@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register | ScholarAssist</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<div class="auth-page">
+
+  <!-- Left info panel (hidden on small screens) -->
+  <div class="auth-side">
+    <a href="{{ url_for('main.landing') }}" style="color:#fff;font-weight:800;font-size:1.3rem;margin-bottom:2rem;display:inline-block;">
+      🎓 ScholarAssist
+    </a>
+    <h1>Start your scholarship journey</h1>
+    <p>Create a free student account and find out how ready you are before you apply.</p>
+    <ul>
+      <li>Match scholarships to your profile</li>
+      <li>See exactly why you qualify or not</li>
+      <li>Find missing documents early</li>
+      <li>Delete your data any time</li>
+    </ul>
+  </div>
+
+  <!-- Registration form -->
+  <div class="auth-main">
+    <div class="auth-box">
+      <h2>Create Account</h2>
+      <p class="text-muted">It takes less than a minute.</p>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-container">
+          {% for category, message in messages %}
+            {% set css = 'info' if category == 'message' else category %}
+            <div class="flash flash-{{ css }}">
+              <span>{{ message }}</span>
+              <button type="button" class="flash-close" aria-label="Dismiss"
+                      onclick="this.closest('.flash').remove()">&times;</button>
+            </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('auth.register') }}" id="registerForm" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-group">
+          <label class="form-label" for="full_name">Full name</label>
+          <input class="form-control" type="text" id="full_name" name="full_name"
+                 placeholder="Your full name" required autofocus
+                 value="{{ form.full_name if form is defined and form else '' }}">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="email">Email address</label>
+          <input class="form-control" type="email" id="email" name="email"
+                 placeholder="you@example.com" required
+                 value="{{ form.email if form is defined and form else '' }}">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="password">Password</label>
+            <input class="form-control" type="password" id="password" name="password"
+                   placeholder="Create a password" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="confirm_password">Confirm password</label>
+            <input class="form-control" type="password" id="confirm_password" name="confirm_password"
+                   placeholder="Repeat password" required>
+          </div>
+        </div>
+        <p class="form-hint" id="matchHint" style="margin-top:-.5rem;margin-bottom:1rem;">
+          Use a strong password. Your backend will tell you if it doesn't meet the rules.
+        </p>
+
+        <label class="form-check mb-2 small">
+          <input type="checkbox" id="showPassword"> Show passwords
+        </label>
+
+        <div class="disclaimer mb-2">
+          🔒 Your details are used only to match scholarships and prepare your application.
+          You can delete your account and all data later.
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block btn-lg">Create Account</button>
+      </form>
+
+      <p class="auth-switch">
+        Already registered? <a href="{{ url_for('auth.login') }}" class="fw-bold">Login</a><br>
+        <a href="{{ url_for('main.landing') }}">← Back to home</a>
+      </p>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var pw = document.getElementById('password');
+    var cpw = document.getElementById('confirm_password');
+    var hint = document.getElementById('matchHint');
+
+    document.getElementById('showPassword').addEventListener('change', function () {
+      var type = this.checked ? 'text' : 'password';
+      pw.type = type;
+      cpw.type = type;
+    });
+
+    // Friendly client-side check; the server still validates everything
+    document.getElementById('registerForm').addEventListener('submit', function (e) {
+      if (pw.value !== cpw.value) {
+        e.preventDefault();
+        hint.textContent = 'Passwords do not match. Please re-enter them.';
+        hint.style.color = 'var(--danger)';
+        cpw.focus();
+      }
+    });
+  })();
+</script>
+</body>
+</html>

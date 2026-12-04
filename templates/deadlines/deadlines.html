@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Deadline Tracker{% endblock %}
+{% block page_title %}Deadline Tracker{% endblock %}
+
+{% block content %}
+
+<div class="grid grid-4 mb-3">
+  <div class="card stat-card">
+    <div class="stat-icon amber">🚨</div>
+    <div>
+      <div class="stat-value">{{ summary.urgent }}</div>
+      <div class="stat-label">Urgent (7 days or less)</div>
+    </div>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-icon indigo">⏰</div>
+    <div>
+      <div class="stat-value">{{ summary.soon }}</div>
+      <div class="stat-label">Closing within 30 days</div>
+    </div>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-icon green">✅</div>
+    <div>
+      <div class="stat-value">{{ summary.applied }}</div>
+      <div class="stat-label">Applied</div>
+    </div>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-icon cyan">📝</div>
+    <div>
+      <div class="stat-value">{{ summary.tracked }}</div>
+      <div class="stat-label">Being tracked</div>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <p class="small" style="margin:0;">
+    Set a status for each scholarship you plan to apply to. Tracked scholarships that close within
+    7 days create a reminder on your dashboard. Deadlines are sample data, so confirm them on the official website.
+  </p>
+</div>
+
+{% if items %}
+<div class="grid grid-2 mb-3">
+  {% for i in items %}
+    {% set s = i.scholarship %}
+    <div class="card dl-card tone-{{ i.tone }}">
+
+      <div class="d-flex justify-between align-center flex-wrap gap-2">
+        <span class="badge tone-badge">{{ i.urgency_label }}</span>
+        {% if i.is_applied %}
+          <span class="badge badge-primary">✅ Applied</span>
+        {% endif %}
+      </div>
+
+      <div>
+        <h4 class="card-title" style="margin-bottom:.15rem;">{{ s.name }}</h4>
+        <div class="small text-muted">{{ s.provider or 'Provider not listed' }}</div>
+      </div>
+
+      <div class="dl-countdown">
+        {% if i.days_left is none %}
+          <span class="small text-muted">📅 No deadline listed</span>
+        {% elif i.days_left < 0 %}
+          <span class="small text-muted">📅 Closed on {{ s.closes_on }}</span>
+        {% elif i.days_left == 0 %}
+          <strong>⏰ Closes today</strong>
+        {% else %}
+          <strong>⏰ {{ i.days_left }} day{{ '' if i.days_left == 1 else 's' }} left</strong>
+          <span class="small text-muted"> · closes {{ s.closes_on }}</span>
+        {% endif %}
+      </div>
+
+      <form method="POST" action="{{ url_for('deadlines.track', scholarship_id=s.id) }}" class="dl-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <label class="form-label small" for="status-{{ s.id }}">My status</label>
+        <select class="form-control" id="status-{{ s.id }}" name="status">
+          {% for key, label in status_labels.items() %}
+            <option value="{{ key }}" {{ 'selected' if i.status == key }}>{{ label }}</option>
+          {% endfor %}
+        </select>
+
+        <label class="form-label small" for="notes-{{ s.id }}">Note (optional)</label>
+        <input class="form-control" type="text" id="notes-{{ s.id }}" name="notes" maxlength="500"
+               placeholder="e.g. Need income certificate" value="{{ i.notes }}">
+
+        <button type="submit" class="btn btn-primary btn-sm">Save status</button>
+      </form>
+
+      <div class="d-flex gap-2 flex-wrap dl-links">
+        <a href="{{ url_for('readiness.detail', scholarship_id=s.id) }}" class="btn btn-outline btn-sm">Readiness</a>
+        <a href="{{ url_for('recommendations.detail', scholarship_id=s.id) }}" class="btn btn-outline btn-sm">Eligibility</a>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card mb-3">
+  <div class="empty-state">
+    <div class="empty-icon">📭</div>
+    <h4>No scholarships found</h4>
+    <p>Check that the sample data was loaded.</p>
+  </div>
+</div>
+{% endif %}
+
+<div class="disclaimer">
+  Deadlines shown here are sample data. Always confirm the closing date on the official scholarship website.
+</div>
+
+<style>
+  .dl-card { display: flex; flex-direction: column; gap: .7rem; border-left: 4px solid var(--tone, var(--primary)); }
+  .dl-form { display: flex; flex-direction: column; gap: .4rem; }
+  .dl-links { margin-top: auto; }
+  .dl-countdown { padding: .5rem .7rem; border-radius: 8px; background: rgba(79, 70, 229, .08); }
+  .tone-success { --tone: var(--success); }
+  .tone-warning { --tone: var(--warning); }
+  .tone-danger  { --tone: var(--danger); }
+  .tone-muted   { --tone: var(--text-muted, #6b7280); }
+  .badge.tone-badge { background: var(--tone, var(--primary)); color: #fff; }
+</style>
+
+{% endblock %}

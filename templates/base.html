@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Home{% endblock %} | ScholarAssist</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+{% set ep = request.endpoint or '' %}
+{% set display_name = session.get('user_name') or 'Student' %}
+
+<div class="app-layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <span class="brand-logo">🎓</span>
+      <span>ScholarAssist</span>
+    </div>
+
+    <ul class="sidebar-nav">
+      <li class="sidebar-section">Main</li>
+      <li>
+        <a href="{{ url_for('dashboard.index') }}" class="{{ 'active' if ep == 'dashboard.index' }}">
+          <span class="nav-icon">🏠</span> Dashboard
+        </a>
+      </li>
+      <li>
+        <a href="{{ url_for('profile.view_profile') }}" class="{{ 'active' if ep.startswith('profile.') }}">
+          <span class="nav-icon">👤</span> My Profile
+        </a>
+      </li>
+
+      <li class="sidebar-section">Scholarship Tools</li>
+      <li>
+        <a href="{{ url_for('recommendations.index') }}"
+           class="{{ 'active' if ep == 'recommendations.index' and request.args.get('status', 'all') != 'eligible' }}">
+          <span class="nav-icon">🎯</span> Recommendations
+        </a>
+      </li>
+      <li>
+        <a href="{{ url_for('recommendations.index', status='eligible') }}"
+           class="{{ 'active' if ep == 'recommendations.detail' or (ep == 'recommendations.index' and request.args.get('status') == 'eligible') }}">
+          <span class="nav-icon">✅</span> Eligibility
+        </a>
+      </li>
+      <li>
+        <a href="{{ url_for('documents.index') }}" class="{{ 'active' if ep.startswith('documents.') }}">
+          <span class="nav-icon">📁</span> Documents
+        </a>
+      </li>
+      <li>
+        <a href="{{ url_for('readiness.index') }}" class="{{ 'active' if ep.startswith('readiness.') }}">
+          <span class="nav-icon">📈</span> Readiness Analyzer
+        </a>
+      </li>
+      <li>
+        <a href="{{ url_for('deadlines.index') }}" class="{{ 'active' if ep.startswith('deadlines.') }}">
+          <span class="nav-icon">⏰</span> Deadlines
+        </a>
+      </li>
+      <li>
+        <a href="{{ url_for('assistant.index') }}" class="{{ 'active' if ep.startswith('assistant.') }}">
+          <span class="nav-icon">🤖</span> AI Assistant
+        </a>
+      </li>
+    </ul>
+
+    <div class="sidebar-footer">
+      <div class="small" style="margin-bottom:.6rem;">Signed in as <strong>{{ display_name }}</strong></div>
+      <form method="POST" action="{{ url_for('auth.logout') }}">
+        {% if csrf_token is defined %}
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% endif %}
+        <button type="submit" class="btn btn-outline btn-block btn-sm">Log out</button>
+      </form>
+    </div>
+  </aside>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <!-- Main area -->
+  <div class="main-content">
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:.8rem;">
+        <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu">☰</button>
+        <h2>{% block page_title %}Dashboard{% endblock %}</h2>
+      </div>
+      <div class="topbar-right">
+        <span class="small">👋 {{ display_name }}</span>
+      </div>
+    </header>
+
+    <main style="padding:1.5rem 1.8rem;">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-container">
+          {% for category, message in messages %}
+            <div class="flash flash-{{ category }}">
+              <span>{{ message }}</span>
+              <button type="button" class="flash-close" onclick="this.parentElement.remove()" aria-label="Close">×</button>
+            </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="app-footer">
+      ScholarAssist is a student project. Scholarship data is sample data; always verify on the official website.
+    </footer>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var sidebar = document.getElementById('sidebar');
+    var overlay = document.getElementById('sidebarOverlay');
+    var toggle = document.getElementById('menuToggle');
+    function setOpen(open) {
+      sidebar.classList.toggle('open', open);
+      overlay.classList.toggle('show', open);
+    }
+    toggle.addEventListener('click', function () { setOpen(!sidebar.classList.contains('open')); });
+    overlay.addEventListener('click', function () { setOpen(false); });
+  })();
+</script>
+</body>
+</html>

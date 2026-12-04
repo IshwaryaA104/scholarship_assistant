@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ScholarAssist | Scholarship Eligibility & Readiness Assistant</title>
+  <meta name="description" content="Match scholarships to your profile, understand eligibility, find missing documents and see how ready you are to apply.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<!-- ============ NAVBAR ============ -->
+<nav class="public-nav">
+  <a href="{{ url_for('main.landing') }}" class="brand">
+    <span class="brand-logo">🎓</span> ScholarAssist
+  </a>
+  <div class="public-nav-links">
+    <a href="#features" class="nav-link">Features</a>
+    <a href="#how-it-works" class="nav-link">How it works</a>
+    <a href="#readiness" class="nav-link">Readiness score</a>
+    {% if session.get('user_id') %}
+      <a href="{{ url_for('dashboard.index') }}" class="btn btn-primary btn-sm">Go to Dashboard</a>
+    {% else %}
+      <a href="{{ url_for('auth.login') }}" class="btn btn-outline btn-sm">Login</a>
+      <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-sm">Get Started</a>
+    {% endif %}
+  </div>
+</nav>
+
+<!-- ============ FLASH (e.g. after logout) ============ -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+  <div class="flash-container" style="padding:1rem 5% 0;">
+    {% for category, message in messages %}
+      {% set css = 'info' if category == 'message' else category %}
+      <div class="flash flash-{{ css }}">
+        <span>{{ message }}</span>
+        <button type="button" class="flash-close" aria-label="Dismiss"
+                onclick="this.closest('.flash').remove()">&times;</button>
+      </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+{% endwith %}
+
+<!-- ============ HERO ============ -->
+<header class="hero">
+  <div>
+    <span class="hero-tag">🚀 AI/ML-powered academic project</span>
+    <h1>Know how <span>ready</span> you are before you apply for a scholarship</h1>
+    <p class="lead">
+      ScholarAssist matches scholarships to your profile, explains why you do or don't qualify,
+      finds missing documents and gives you a clear action plan.
+    </p>
+    <div class="hero-actions">
+      {% if session.get('user_id') %}
+        <a href="{{ url_for('dashboard.index') }}" class="btn btn-primary btn-lg">Open my dashboard</a>
+      {% else %}
+        <a href="{{ url_for('auth.register') }}" class="btn btn-primary btn-lg">Create free account</a>
+        <a href="{{ url_for('auth.login') }}" class="btn btn-outline btn-lg">I already have an account</a>
+      {% endif %}
+    </div>
+    <div class="hero-stats">
+      <div><strong>9</strong><span>Smart modules</span></div>
+      <div><strong>100%</strong><span>Explainable results</span></div>
+      <div><strong>Private</strong><span>Delete your data anytime</span></div>
+    </div>
+  </div>
+
+  <!-- Preview card: illustrative example, not real data -->
+  <div class="card hero-card">
+    <div class="card-header">
+      <h4 class="card-title">Readiness preview</h4>
+      <span class="badge badge-muted">Example</span>
+    </div>
+    <div class="score-ring" style="--value:70; --ring-color: var(--primary);">
+      <div class="score-ring-text">
+        <div class="score-number">70%</div>
+        <div class="score-caption">ready</div>
+      </div>
+    </div>
+    <ul class="checklist mt-2">
+      <li class="check-done">Academic eligibility</li>
+      <li class="check-done">Student profile</li>
+      <li class="check-pending">Income certificate</li>
+      <li class="check-pending">Community certificate</li>
+    </ul>
+    <div class="disclaimer mt-1">Illustrative example only. This is a preparation guide, not an approval probability.</div>
+  </div>
+</header>
+
+<!-- ============ FEATURES ============ -->
+<section class="section section-alt" id="features">
+  <div class="section-title">
+    <h2>More than a scholarship list</h2>
+    <p>Every result comes with reasons, so you always know what to do next.</p>
+  </div>
+  <div class="grid grid-3">
+    <div class="card feature-card">
+      <div class="feature-icon">🎯</div>
+      <h4>Personalized matching</h4>
+      <p class="text-muted">Scholarships are matched against your course, marks, income, category and state, with the matching reasons shown.</p>
+    </div>
+    <div class="card feature-card">
+      <div class="feature-icon">✅</div>
+      <h4>Explainable eligibility</h4>
+      <p class="text-muted">See which criteria you meet and which you don't. We never guarantee approval.</p>
+    </div>
+    <div class="card feature-card">
+      <div class="feature-icon">📁</div>
+      <h4>Missing document detection</h4>
+      <p class="text-muted">Mark the documents you have and instantly see what is still missing for each scholarship.</p>
+    </div>
+    <div class="card feature-card">
+      <div class="feature-icon">📈</div>
+      <h4>Readiness Gap Analyzer</h4>
+      <p class="text-muted">A transparent readiness score with reasons and a step-by-step personalized action plan.</p>
+    </div>
+    <div class="card feature-card">
+      <div class="feature-icon">⏰</div>
+      <h4>Deadline tracker</h4>
+      <p class="text-muted">Opening and closing dates in one place, with reminders for upcoming deadlines.</p>
+    </div>
+    <div class="card feature-card">
+      <div class="feature-icon">🤖</div>
+      <h4>AI scholarship assistant</h4>
+      <p class="text-muted">Ask questions in simple language about eligibility, documents and the application process.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HOW IT WORKS ============ -->
+<section class="section" id="how-it-works">
+  <div class="section-title">
+    <h2>How it works</h2>
+    <p>Four simple steps from sign-up to a ready application.</p>
+  </div>
+  <div class="steps-grid">
+    <div class="card step-card">
+      <div class="step-circle">1</div>
+      <h4>Create your profile</h4>
+      <p class="text-muted small">Enter your course, marks, income, category and state.</p>
+    </div>
+    <div class="card step-card">
+      <div class="step-circle">2</div>
+      <h4>Get matches</h4>
+      <p class="text-muted small">See scholarships that fit you and why.</p>
+    </div>
+    <div class="card step-card">
+      <div class="step-circle">3</div>
+      <h4>Check readiness</h4>
+      <p class="text-muted small">Find gaps in documents and requirements.</p>
+    </div>
+    <div class="card step-card">
+      <div class="step-circle">4</div>
+      <h4>Follow your plan</h4>
+      <p class="text-muted small">Complete the actions and apply before the deadline.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ READINESS EXPLAINER ============ -->
+<section class="section section-alt" id="readiness">
+  <div class="section-title">
+    <h2>A readiness score you can understand</h2>
+    <p>The score is built from visible parts, such as profile completeness, eligibility criteria met and documents available. It is a preparation guide, not an official approval probability.</p>
+  </div>
+  <div class="grid grid-2" style="max-width:900px;margin:0 auto;">
+    <div class="card">
+      <h4>What you see</h4>
+      <ul class="checklist">
+        <li class="check-done">The score and how it was calculated</li>
+        <li class="check-done">Completed requirements</li>
+        <li class="check-pending">Pending requirements</li>
+        <li class="check-partial">Partly done items</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>What you get</h4>
+      <div class="action-step priority-high">
+        <div class="step-number">1</div>
+        <div><strong>Get the missing certificates</strong><div class="small text-muted">Highest priority before applying.</div></div>
+      </div>
+      <div class="action-step priority-low" style="margin-bottom:0;">
+        <div class="step-number">2</div>
+        <div><strong>Review the closing date</strong><div class="small text-muted">Plan your submission in time.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CTA ============ -->
+<div class="cta-banner" style="margin-top:4.5rem;">
+  <h2>Ready to check your scholarship readiness?</h2>
+  <p>It's free, private and takes a few minutes.</p>
+  {% if session.get('user_id') %}
+    <a href="{{ url_for('dashboard.index') }}" class="btn btn-light btn-lg">Go to Dashboard</a>
+  {% else %}
+    <a href="{{ url_for('auth.register') }}" class="btn btn-light btn-lg">Get started</a>
+  {% endif %}
+</div>
+
+<footer class="public-footer">
+  © ScholarAssist · Academic project · Scholarship data in this application is sample data for demonstration.
+  Always verify details on the official scholarship website before applying.
+</footer>
+
+</body>
+</html>

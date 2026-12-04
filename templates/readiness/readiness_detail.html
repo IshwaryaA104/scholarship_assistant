@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% set s = a.scholarship %}
+{% block title %}{{ s.name }} - Readiness{% endblock %}
+{% block page_title %}Readiness Analysis{% endblock %}
+
+{% block content %}
+
+<a href="{{ url_for('readiness.index') }}" class="btn btn-outline btn-sm mb-3">← Back to readiness overview</a>
+
+<!-- Summary -->
+<div class="card mb-3 tone-{{ a.tone }}">
+  <div class="rd-summary">
+    <div class="text-center">
+      <div class="score-ring tone-ring" data-value="{{ a.score }}">
+        <div class="score-ring-text">
+          <div class="score-number">{{ a.score }}%</div>
+          <div class="score-caption">readiness</div>
+        </div>
+      </div>
+      <div class="mt-2"><span class="badge tone-badge">{{ a.level }}</span></div>
+    </div>
+
+    <div class="rd-summary-text">
+      <h2 style="margin-bottom:.15rem;">{{ s.name }}</h2>
+      <div class="small text-muted mb-2">{{ s.provider or 'Provider not listed' }}</div>
+
+      <div class="d-flex flex-wrap gap-2 small mb-2">
+        <span>{% if s.amount %}💰 ₹{{ "{:,}".format(s.amount|int(0)) }}{% else %}💰 Amount not listed{% endif %}</span>
+        <span>{% if s.closes_on %}📅 Closes {{ s.closes_on }}{% else %}📅 No deadline listed{% endif %}</span>
+        {% if a.is_closed %}
+          <span class="badge badge-muted">Closed</span>
+        {% elif a.days_left is not none %}
+          <span>⏰ {{ a.days_left }} day{{ '' if a.days_left == 1 else 's' }} left</span>
+        {% endif %}
+      </div>
+
+      {% if a.capped %}
+        <p class="small rd-note" style="margin:0 0 .6rem;">
+          Your score is capped at 49 because at least one mandatory eligibility condition is not met.
+          Documents cannot fix an ineligible profile.
+        </p>
+      {% endif %}
+
+      <div class="d-flex gap-2 flex-wrap">
+        <a href="{{ url_for('recommendations.detail', scholarship_id=s.id) }}" class="btn btn-outline btn-sm">Eligibility analysis</a>
+        {% if s.official_url %}
+          <a href="{{ s.official_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">Official website ↗</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-2 mb-3">
+
+  <!-- How the score is calculated -->
+  <div class="card">
+    <div class="card-header">
+      <h4 class="card-title">🧮 How your score is calculated</h4>
+    </div>
+    {% for c in a.components %}
+      <div class="mb-2">
+        <div class="d-flex justify-between small mb-1">
+          <span class="fw-bold">{{ c.label }}</span>
+          <span>{{ c.score }}% × {{ c.weight }}% = {{ c.points }} pts</span>
+        </div>
+        <div class="progress">
+          <div class="progress-bar tone-bar" data-width="{{ c.score }}"></div>
+        </div>
+      </div>
+    {% endfor %}
+    <p class="small text-muted" style="margin:.5rem 0 0;">
+      Total: {{ a.score }} / 100{% if a.capped %} (capped from the sum of the points above){% endif %}
+    </p>
+  </div>
+
+  <!-- Action plan -->
+  <div class="card">
+    <div class="card-header">
+      <h4 class="card-title">🎯 Your action plan</h4>
+      <span class="small text-muted">{{ a.actions|length }} item{{ '' if a.actions|length == 1 else 's' }}</span>
+    </div>
+    {% if a.actions %}
+      <ul class="checklist">
+        {% for act in a.actions %}
+          <li class="rd-action rd-{{ act.priority }}">
+            <div class="rd-action-body">
+              <div class="fw-bold">
+                {{ act.title }}
+                <span class="badge rd-pill rd-pill-{{ act.priority }}">{{ act.priority|title }}</span>
+              </div>
+              <div class="small">{{ act.detail }}</div>
+              {% if act.endpoint and act.link_label %}
+                <a href="{{ url_for(act.endpoint) }}" class="small rd-action-link">{{ act.link_label }} →</a>
+              {% endif %}
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">🎉</div>
+        <p>Nothing left to fix. Check the official website and apply before the deadline.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid grid-2 mb-3">
+
+  <!-- Documents -->
+  <div class="card">
+    <div class="card-header">
+      <h4 class="card-title">📁 Required documents</h4>
+      <span class="small text-muted">{{ a.documents.mandatory_ready }} / {{ a.documents.mandatory_total }} mandatory ready</span>
+    </div>
+    {% if a.documents.documents %}
+      <ul class="checklist">
+        {% for d in a.documents.documents %}
+          <li class="rd-doc">
+            <span>{% if d.status == 'available' %}✅{% else %}❌{% endif %}</span>
+            <span class="rd-doc-name">{{ d.name }}</span>
+            {% if d.mandatory %}
+              <span class="badge badge-primary">Required</span>
+            {% else %}
+              <span class="badge badge-muted">Optional</span>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+      <a href="{{ url_for('documents.index') }}" class="btn btn-primary btn-block btn-sm mt-2">Update my documents</a>
+    {% else %}
+      <p class="small text-muted" style="margin:0;">No documents are listed for this scholarship.</p>
+    {% endif %}
+  </div>
+
+  <!-- Eligibility conditions -->
+  <div class="card">
+    <div class="card-header">
+      <h4 class="card-title">📋 Eligibility conditions</h4>
+      <span class="badge tone-badge-elig-{{ a.eligibility.tone }}">{{ a.eligibility.status_label }}</span>
+    </div>
+    {% if a.eligibility.criteria %}
+      <ul class="checklist">
+        {% for c in a.eligibility.criteria %}
+          <li class="rd-doc">
+            <span>{% if c.status == 'met' %}✅{% elif c.status == 'not_met' %}❌{% else %}❔{% endif %}</span>
+            <span class="rd-doc-name">
+              <span class="fw-bold">{{ c.label }}</span>
+              <span class="small text-muted"> · {{ c.requirement }}</span>
+            </span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="small text-muted" style="margin:0;">No specific conditions are listed for this scholarship.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="disclaimer">{{ a.disclaimer }}</div>
+
+<style>
+  .tone-success { --tone: var(--success); }
+  .tone-warning { --tone: var(--warning); }
+  .tone-danger  { --tone: var(--danger); }
+  .tone-muted   { --tone: var(--text-muted, #6b7280); }
+  .badge.tone-badge { background: var(--tone, var(--primary)); color: #fff; }
+  .progress-bar.tone-bar { background: var(--tone, var(--primary)); }
+  .score-ring.tone-ring { --ring-color: var(--tone, var(--primary)); }
+
+  .tone-badge-elig-success { background: var(--success); color: #fff; }
+  .tone-badge-elig-warning { background: var(--warning); color: #fff; }
+  .tone-badge-elig-danger  { background: var(--danger); color: #fff; }
+
+  .rd-summary { display: flex; gap: 1.5rem; align-items: center; flex-wrap: wrap; }
+  .rd-summary-text { flex: 1; min-width: 240px; }
+  .rd-note { padding: .5rem .7rem; border-radius: 8px; background: rgba(245, 158, 11, .12); }
+
+  .rd-action { display: flex; padding: .7rem 0 .7rem .8rem; border-left: 4px solid var(--border, #e5e7eb); border-bottom: 1px solid var(--border, #e5e7eb); }
+  .rd-action:last-child { border-bottom: 0; }
+  .rd-action.rd-high { border-left-color: var(--danger); }
+  .rd-action.rd-medium { border-left-color: var(--warning); }
+  .rd-action.rd-low { border-left-color: var(--accent, #06b6d4); }
+  .rd-action-body { flex: 1; display: flex; flex-direction: column; gap: .2rem; }
+  .rd-action-link { color: var(--primary); font-weight: 600; text-decoration: none; }
+  .rd-pill { color: #fff; margin-left: .3rem; }
+  .rd-pill-high { background: var(--danger); }
+  .rd-pill-medium { background: var(--warning); }
+  .rd-pill-low { background: var(--accent, #06b6d4); }
+
+  .rd-doc { display: flex; gap: .6rem; align-items: center; padding: .45rem 0; }
+  .rd-doc-name { flex: 1; }
+</style>
+
+<script>
+  document.querySelectorAll('.progress-bar[data-width]').forEach(function (el) {
+    el.style.width = el.getAttribute('data-width') + '%';
+  });
+  document.querySelectorAll('.score-ring[data-value]').forEach(function (el) {
+    el.style.setProperty('--value', el.getAttribute('data-value'));
+  });
+</script>
+
+{% endblock %}

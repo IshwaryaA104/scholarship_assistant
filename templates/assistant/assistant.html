@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% block title %}AI Assistant{% endblock %}
+{% block page_title %}AI Scholarship Assistant{% endblock %}
+
+{% block content %}
+
+<div class="grid grid-2-1 mb-3">
+
+  <!-- Chat -->
+  <div class="card chat-card">
+    <div class="card-header">
+      <h4 class="card-title">🤖 Ask about your scholarships</h4>
+      <span class="badge badge-muted">Offline · private</span>
+    </div>
+
+    <div class="chat-box" id="chatBox" aria-live="polite">
+      <div class="msg msg-bot">
+        <div class="bubble">
+          Hi! I answer from your own profile, documents and deadlines. Ask me something, or pick a
+          suggestion on the right.
+        </div>
+      </div>
+    </div>
+
+    <form id="chatForm" class="chat-form" data-url="{{ url_for('assistant.ask') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input class="form-control" type="text" id="chatInput" name="question" maxlength="300"
+             placeholder="e.g. What documents am I missing?" autocomplete="off" required>
+      <button type="submit" class="btn btn-primary" id="chatSend">Send</button>
+    </form>
+  </div>
+
+  <!-- Suggestions -->
+  <div class="side-col">
+    <div class="card">
+      <h4 class="card-title mb-2">💡 Try asking</h4>
+      <div class="sugg-list" id="suggList">
+        {% for s in suggestions %}
+          <button type="button" class="btn btn-outline btn-sm sugg-btn" data-q="{{ s }}">{{ s }}</button>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="disclaimer">
+      This assistant uses fixed rules and your saved data. It does not use the internet and does not
+      share your details. Answers are a preparation guide, not an official decision.
+    </div>
+  </div>
+</div>
+
+<style>
+  .side-col { display: flex; flex-direction: column; gap: 1.2rem; }
+  .chat-card { display: flex; flex-direction: column; gap: .8rem; }
+  .chat-box {
+    display: flex; flex-direction: column; gap: .7rem;
+    height: 440px; overflow-y: auto; padding: .5rem;
+    border: 1px solid var(--border, #e5e7eb); border-radius: 12px;
+    background: rgba(79, 70, 229, .03);
+  }
+  .msg { display: flex; }
+  .msg-user { justify-content: flex-end; }
+  .bubble { max-width: 85%; padding: .65rem .9rem; border-radius: 14px; line-height: 1.45; }
+  .msg-bot .bubble { background: #fff; border: 1px solid var(--border, #e5e7eb); }
+  .msg-user .bubble { background: var(--primary); color: #fff; }
+  .bubble-title { font-weight: 700; margin-bottom: .3rem; }
+  .bubble-line { margin: .15rem 0; }
+  .bubble-links { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .6rem; }
+  .bubble-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .6rem; }
+  .chip {
+    border: 1px solid var(--primary); color: var(--primary); background: transparent;
+    border-radius: 999px; padding: .2rem .65rem; font-size: .8rem; cursor: pointer;
+  }
+  .chip:hover { background: rgba(79, 70, 229, .1); }
+  .chat-form { display: flex; gap: .6rem; }
+  .chat-form .form-control { flex: 1; }
+  .sugg-list { display: flex; flex-direction: column; gap: .5rem; }
+  .sugg-btn { text-align: left; }
+</style>
+
+<script>
+  (function () {
+    var box = document.getElementById('chatBox');
+    var form = document.getElementById('chatForm');
+    var input = document.getElementById('chatInput');
+    var sendBtn = document.getElementById('chatSend');
+    var url = form.getAttribute('data-url');
+
+    function scrollDown() { box.scrollTop = box.scrollHeight; }
+
+    function addUser(text) {
+      var row = document.createElement('div');
+      row.className = 'msg msg-user';
+      var b = document.createElement('div');
+      b.className = 'bubble';
+      b.textContent = text;
+      row.appendChild(b);
+      box.appendChild(row);
+      scrollDown();
+    }
+
+    function addBot(data) {
+      var row = document.createElement('div');
+      row.className = 'msg msg-bot';
+      var b = document.createElement('div');
+      b.className = 'bubble';
+
+      if (data.title) {
+        var t = document.createElement('div');
+        t.className = 'bubble-title';
+        t.textContent = data.title;
+        b.appendChild(t);
+      }
+      (data.lines || []).forEach(function (line) {
+        var p = document.createElement('div');
+        p.className = 'bubble-line';
+        p.textContent = line;
+        b.appendChild(p);
+      });
+
+      if (data.links && data.links.length) {
+        var lw = document.createElement('div');
+        lw.className = 'bubble-links';
+        data.links.forEach(function (l) {
+          var a = document.createElement('a');
+          a.className = 'btn btn-outline btn-sm';
+          a.href = l.href;
+          a.textContent = l.label + ' →';
+          lw.appendChild(a);
+        });
+        b.appendChild(lw);
+      }
+
+      if (data.suggestions && data.suggestions.length) {
+        var cw = document.createElement('div');
+        cw.className = 'bubble-chips';
+        data.suggestions.forEach(function (s) {
+          var c = document.createElement('button');
+          c.type = 'button';
+          c.className = 'chip';
+          c.textContent = s;
+          c.addEventListener('click', function () { ask(s); });
+          cw.appendChild(c);
+        });
+        b.appendChild(cw);
+      }
+
+      row.appendChild(b);
+      box.appendChild(row);
+      scrollDown();
+    }
+
+    function addError(text) {
+      addBot({ title: 'Something went wrong', lines: [text] });
+    }
+
+    function ask(question) {
+      question = (question || '').trim();
+      if (!question) return;
+      addUser(question);
+      input.value = '';
+      sendBtn.disabled = true;
+
+      var body = new FormData(form);
+      body.set('question', question);
+
+      fetch(url, { method: 'POST', body: body, credentials: 'same-origin' })
+        .then(function (res) {
+          if (!res.ok) { throw new Error('status ' + res.status); }
+          return res.json();
+        })
+        .then(addBot)
+        .catch(function () {
+          addError('I could not get an answer. Refresh the page and try again.');
+        })
+        .then(function () { sendBtn.disabled = false; input.focus(); });
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      ask(input.value);
+    });
+
+    document.querySelectorAll('.sugg-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () { ask(btn.getAttribute('data-q')); });
+    });
+  })();
+</script>
+
+{% endblock %}

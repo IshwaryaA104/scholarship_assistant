@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}My Documents{% endblock %}
+{% block page_title %}My Documents{% endblock %}
+
+{% block content %}
+
+{% set pct = summary.percent|int(0) %}
+{% set ring_color = 'var(--success)' if pct >= 80 else ('var(--warning)' if pct >= 50 else 'var(--danger)') %}
+
+<div class="grid grid-2-1 mb-3">
+
+  <!-- Document list -->
+  <div>
+    <div class="card mb-3">
+      <h4 class="card-title" style="margin-bottom:.25rem;">📁 Your document checklist</h4>
+      <p class="small text-muted" style="margin:0;">
+        Mark each document as <strong>Available</strong> once you have it ready (scanned or in hand).
+        No file upload is needed. Your readiness score uses this checklist.
+      </p>
+    </div>
+
+    {% if documents %}
+    <div class="doc-list">
+      {% for d in documents %}
+        <div class="card doc-card doc-{{ d.status }}">
+          <div class="doc-head">
+            <div>
+              <h4 class="card-title" style="margin-bottom:.15rem;">{{ d.name }}</h4>
+              <div class="small text-muted">
+                Needed by {{ d.needed_by }} scholarship{{ '' if d.needed_by == 1 else 's' }}
+              </div>
+            </div>
+            {% if d.status == 'available' %}
+              <span class="badge doc-badge-ok">✅ Available</span>
+            {% else %}
+              <span class="badge doc-badge-missing">❌ Missing</span>
+            {% endif %}
+          </div>
+
+          {% if d.description %}<p class="small" style="margin:0;">{{ d.description }}</p>{% endif %}
+
+          {% if d.status == 'missing' and d.how_to_get %}
+            <p class="small doc-how"><strong>How to get it:</strong> {{ d.how_to_get }}</p>
+          {% endif %}
+
+          <form method="POST" action="{{ url_for('documents.update_status', document_type_id=d.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% if d.status == 'available' %}
+              <input type="hidden" name="status" value="missing">
+              <button type="submit" class="btn btn-outline btn-sm">Mark as missing</button>
+            {% else %}
+              <input type="hidden" name="status" value="available">
+              <button type="submit" class="btn btn-primary btn-sm">Mark as available</button>
+            {% endif %}
+          </form>
+        </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="card">
+      <div class="empty-state">
+        <div class="empty-icon">📭</div>
+        <h4>No document types found</h4>
+        <p>The document list is empty. Check that the seed data was loaded.</p>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Summary column -->
+  <div class="side-col">
+    <div class="card text-center">
+      <h4 class="card-title mb-2">Documents ready</h4>
+      <div class="score-ring" data-value="{{ pct }}" data-ring-color="{{ ring_color }}">
+        <div class="score-ring-text">
+          <div class="score-number">{{ pct }}%</div>
+          <div class="score-caption">ready</div>
+        </div>
+      </div>
+      <p class="small text-muted mt-2">
+        {{ summary.available }} of {{ summary.total }} documents available
+      </p>
+    </div>
+
+    <div class="card">
+      <h4 class="card-title mb-2">Summary</h4>
+      <div class="d-flex justify-between small mb-1">
+        <span>✅ Available</span><span class="fw-bold">{{ summary.available }}</span>
+      </div>
+      <div class="d-flex justify-between small">
+        <span>❌ Missing</span><span class="fw-bold">{{ summary.missing }}</span>
+      </div>
+    </div>
+
+    <div class="disclaimer">
+      Your checklist is private. Mark a document available only when you actually have it.
+      Check the official scholarship page for exact document requirements.
+    </div>
+  </div>
+</div>
+
+<style>
+  .side-col { display: flex; flex-direction: column; gap: 1.2rem; }
+  .doc-list { display: flex; flex-direction: column; gap: 1rem; }
+  .doc-card { display: flex; flex-direction: column; gap: .6rem; border-left: 4px solid var(--danger); }
+  .doc-card.doc-available { border-left-color: var(--success); }
+  .doc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; flex-wrap: wrap; }
+  .doc-badge-ok { background: var(--success); color: #fff; }
+  .doc-badge-missing { background: var(--danger); color: #fff; }
+  .doc-how { margin: 0; padding: .5rem .7rem; border-radius: 8px; background: rgba(79, 70, 229, .08); }
+</style>
+
+{% endblock %}

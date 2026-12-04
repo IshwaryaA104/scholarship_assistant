@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  {# ---- Work out the error code, title and message from whatever the handler passed ---- #}
+  {% set err_code = code if code is defined and code
+                    else (error_code if error_code is defined and error_code
+                    else (error.code if error is defined and error and error.code is defined
+                    else 500)) %}
+  {% set err_code = err_code|int(500) %}
+
+  {% set default_titles = {
+      400: 'Bad request',
+      401: 'Please log in',
+      403: 'Access denied',
+      404: 'Page not found',
+      405: 'Action not allowed',
+      413: 'File too large',
+      500: 'Something went wrong'
+  } %}
+  {% set default_messages = {
+      400: 'The request could not be processed. Please check what you entered and try again.',
+      401: 'You need to log in to view this page.',
+      403: "You don't have permission to view this page.",
+      404: "The page you're looking for doesn't exist or may have been moved.",
+      405: 'This action is not allowed on this page.',
+      413: 'The uploaded file is larger than the allowed size.',
+      500: 'An unexpected error occurred on our side. Please try again in a moment.'
+  } %}
+  {% set default_icons = {400: '⚠️', 401: '🔐', 403: '⛔', 404: '🔍', 405: '🚫', 413: '📦', 500: '🛠️'} %}
+
+  {% set err_title = title if title is defined and title
+                     else default_titles.get(err_code, 'Something went wrong') %}
+  {% set err_message = message if message is defined and message
+                       else (description if description is defined and description
+                       else (error.description if error is defined and error and error.description is defined
+                       else default_messages.get(err_code, default_messages[500]))) %}
+  {% set err_icon = default_icons.get(err_code, '⚠️') %}
+
+  <title>{{ err_code }} · {{ err_title }} | ScholarAssist</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+  <style>
+    /* Page-specific styles (kept here so style.css stays unchanged) */
+    .error-page {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem 16px;
+      background: radial-gradient(circle at top left, rgba(79, 70, 229, .12), transparent 55%),
+                  radial-gradient(circle at bottom right, rgba(6, 182, 212, .12), transparent 55%);
+    }
+    .error-card {
+      max-width: 520px;
+      width: 100%;
+      text-align: center;
+      padding: 2.5rem 2rem;
+    }
+    .error-icon {
+      font-size: 3rem;
+      margin-bottom: .5rem;
+    }
+    .error-code {
+      font-size: clamp(3.5rem, 12vw, 5.5rem);
+      font-weight: 800;
+      line-height: 1;
+      margin: 0 0 .5rem;
+      background: linear-gradient(135deg, var(--primary), #7c3aed 60%, var(--accent));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .error-actions {
+      display: flex;
+      gap: .75rem;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 1.5rem;
+    }
+    .error-brand {
+      display: inline-block;
+      margin-top: 1.75rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+  </style>
+</head>
+<body>
+
+<div class="error-page">
+  <div class="card error-card">
+    <div class="error-icon" aria-hidden="true">{{ err_icon }}</div>
+    <p class="error-code">{{ err_code }}</p>
+    <h2 style="margin-bottom:.5rem;">{{ err_title }}</h2>
+    <p class="text-muted" style="margin:0;">{{ err_message }}</p>
+
+    <div class="error-actions">
+      {% if session.get('user_id') %}
+        <a href="{{ url_for('dashboard.index') }}" class="btn btn-primary">Go to Dashboard</a>
+      {% elif err_code == 401 %}
+        <a href="{{ url_for('auth.login') }}" class="btn btn-primary">Log in</a>
+      {% else %}
+        <a href="{{ url_for('main.landing') }}" class="btn btn-primary">Go to Home</a>
+      {% endif %}
+      <button type="button" class="btn btn-outline" onclick="history.back()">
+    Back
+</button>
+
+        ← Go back
+      </button>
+    </div>
+
+    <a href="{{ url_for('main.landing') }}" class="error-brand">🎓 ScholarAssist</a>
+  </div>
+</div>
+
+</body>
+</html>

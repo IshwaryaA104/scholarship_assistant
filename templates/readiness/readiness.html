@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Readiness Analyzer{% endblock %}
+{% block page_title %}Readiness Analyzer{% endblock %}
+
+{% block content %}
+
+{% set avg_ring = 'var(--success)' if average >= 80 else ('var(--warning)' if average >= 50 else 'var(--danger)') %}
+
+<div class="grid grid-3 mb-3">
+  <div class="card text-center">
+    <h4 class="card-title mb-2">Average readiness</h4>
+    <div class="score-ring" data-value="{{ average }}; --ring-color:{{ avg_ring }};">
+      <div class="score-ring-text">
+        <div class="score-number">{{ average }}%</div>
+        <div class="score-caption">across open scholarships</div>
+      </div>
+    </div>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-icon green">🏆</div>
+    <div>
+      <div class="stat-value">{{ ready_count }}</div>
+      <div class="stat-label">Ready to apply</div>
+    </div>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-icon indigo">🎓</div>
+    <div>
+      <div class="stat-value">{{ open_count }}</div>
+      <div class="stat-label">Open scholarships</div>
+    </div>
+  </div>
+</div>
+
+<div class="card mb-3">
+  <p class="small" style="margin:0;">
+    Your readiness score combines <strong>eligibility (40%)</strong>, <strong>documents (35%)</strong>,
+    <strong>profile completeness (15%)</strong> and <strong>time before the deadline (10%)</strong>.
+    If a mandatory condition is not met, the score is capped at 49.
+  </p>
+</div>
+
+{% if analyses %}
+<div class="grid grid-2 mb-3">
+  {% for a in analyses %}
+    {% set s = a.scholarship %}
+    <div class="card rd-card tone-{{ a.tone }}">
+
+      <div class="d-flex justify-between align-center flex-wrap gap-2">
+        <span class="badge tone-badge">{{ a.level }}</span>
+        {% if a.is_closed %}
+          <span class="badge badge-muted">Closed</span>
+        {% elif a.days_left is not none %}
+          <span class="small text-muted">⏰ {{ a.days_left }} day{{ '' if a.days_left == 1 else 's' }} left</span>
+        {% endif %}
+      </div>
+
+      <div>
+        <h4 class="card-title" style="margin-bottom:.15rem;">{{ s.name }}</h4>
+        <div class="small text-muted">{{ s.provider or 'Provider not listed' }}</div>
+      </div>
+
+      <div>
+        <div class="d-flex justify-between small mb-1">
+          <span class="fw-bold">Readiness score</span>
+          <span>{{ a.score }}%{% if a.capped %} (capped){% endif %}</span>
+        </div>
+        <div class="progress">
+          <div class="progress-bar tone-bar" data-width="{{ a.score }}"></div>
+        </div>
+      </div>
+
+      <div class="rd-parts">
+        {% for c in a.components %}
+          <div class="rd-part">
+            <div class="d-flex justify-between small">
+              <span>{{ c.label }}</span><span>{{ c.score }}%</span>
+            </div>
+            <div class="progress rd-mini">
+              <div class="progress-bar" data-width="{{ c.score }}"></div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      {% if a.actions %}
+        {% set top = a.actions[0] %}
+        <p class="small rd-top" style="margin:0;">
+          <strong>Next step:</strong> {{ top.title }}
+        </p>
+      {% else %}
+        <p class="small rd-top" style="margin:0;"><strong>All set.</strong> Nothing left to fix.</p>
+      {% endif %}
+
+      <a href="{{ url_for('readiness.detail', scholarship_id=s.id) }}"
+         class="btn btn-outline btn-block btn-sm rd-link">
+        View full action plan →
+      </a>
+    </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card mb-3">
+  <div class="empty-state">
+    <div class="empty-icon">📭</div>
+    <h4>No scholarships to analyze</h4>
+    <p>Complete your profile and check back.</p>
+    <a href="{{ url_for('profile.edit_profile') }}" class="btn btn-primary">Open profile</a>
+  </div>
+</div>
+{% endif %}
+
+<div class="disclaimer">
+  This readiness score is a preparation guide based on sample data. It is not an official decision.
+  Always verify details on the official scholarship website.
+</div>
+
+<style>
+  .rd-card { display: flex; flex-direction: column; gap: .7rem; }
+  .rd-link { margin-top: auto; }
+  .rd-parts { display: flex; flex-direction: column; gap: .4rem; }
+  .rd-mini { height: 6px; }
+  .rd-top { padding: .5rem .7rem; border-radius: 8px; background: rgba(79, 70, 229, .08); }
+  .tone-success { --tone: var(--success); }
+  .tone-warning { --tone: var(--warning); }
+  .tone-danger  { --tone: var(--danger); }
+  .tone-muted   { --tone: var(--text-muted, #6b7280); }
+  .badge.tone-badge { background: var(--tone, var(--primary)); color: #fff; }
+  .progress-bar.tone-bar { background: var(--tone, var(--primary)); }
+</style>
+
+<script>
+  document.querySelectorAll('.progress-bar[data-width]').forEach(function (el) {
+    el.style.width = el.getAttribute('data-width') + '%';
+  });
+</script>
+
+{% endblock %}

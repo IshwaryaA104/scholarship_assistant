@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+{% set s = report.scholarship %}
+{% block title %}{{ s.name }} - Eligibility{% endblock %}
+{% block page_title %}Eligibility Analysis{% endblock %}
+
+{% block content %}
+
+<a href="{{ url_for('recommendations.index') }}" class="btn btn-outline btn-sm mb-3">← Back to recommendations</a>
+
+{% if not has_profile %}
+<div class="card mb-3 profile-warning">
+  <div class="d-flex justify-between align-center flex-wrap gap-2">
+    <div>
+      <h4 class="card-title" style="margin-bottom:.25rem;">Your profile is empty</h4>
+      <p class="small text-muted" style="margin:0;">Add your details so each condition can be checked.</p>
+    </div>
+    <a href="{{ url_for('profile.edit_profile') }}" class="btn btn-primary btn-sm">Create profile</a>
+  </div>
+</div>
+{% endif %}
+
+<!-- Summary header -->
+<div class="card mb-3 tone-{{ report.tone }}">
+  <div class="d-flex justify-between align-center flex-wrap gap-2 mb-2">
+    <span class="badge tone-badge">{{ report.status_label }}</span>
+    {% if report.is_closed %}
+      <span class="badge badge-muted">Closed</span>
+    {% elif report.days_left is not none %}
+      <span class="small text-muted">⏰ {{ report.days_left }} day{{ '' if report.days_left == 1 else 's' }} left</span>
+    {% endif %}
+  </div>
+
+  <h2 style="margin-bottom:.15rem;">{{ s.name }}</h2>
+  <div class="small text-muted mb-2">{{ s.provider or 'Provider not listed' }}</div>
+
+  {% if s.description %}<p style="margin-bottom:.8rem;">{{ s.description }}</p>{% endif %}
+
+  <div class="grid grid-2 mb-2">
+    <div>
+      <div class="small text-muted">Award amount</div>
+      <div class="fw-bold">{% if s.amount %}₹{{ "{:,}".format(s.amount|int(0)) }}{% else %}Not listed{% endif %}</div>
+    </div>
+    <div>
+      <div class="small text-muted">Application window</div>
+      <div class="fw-bold">
+        {% if s.opens_on %}{{ s.opens_on }}{% else %}-{% endif %} to
+        {% if s.closes_on %}{{ s.closes_on }}{% else %}-{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="d-flex justify-between small mb-1">
+    <span class="fw-bold">Match score</span>
+    <span>{{ report.match_score }}%</span>
+  </div>
+  <div class="progress mb-2">
+    <div class="progress-bar tone-bar" data-width="{{ report.match_score }}"></div>
+  </div>
+
+  <p style="margin:0;">{{ report.summary }}</p>
+
+  <div class="d-flex gap-2 flex-wrap mt-2">
+    <a href="{{ url_for('readiness.detail', scholarship_id=s.id) }}" class="btn btn-primary btn-sm">See readiness plan</a>
+    {% if s.official_url %}
+      <a href="{{ s.official_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">
+        Open official website ↗
+      </a>
+    {% endif %}
+  </div>
+  {% if s.is_sample %}
+    <p class="small text-muted mt-2" style="margin-bottom:0;">Sample data for demonstration.</p>
+  {% endif %}
+</div>
+
+<div class="grid grid-2-1 mb-3">
+
+  <!-- Criteria -->
+  <div class="card">
+    <div class="card-header">
+      <h4 class="card-title">📋 Condition-by-condition check</h4>
+      <span class="small text-muted">
+        {{ report.met|length }} met · {{ report.not_met|length }} not met · {{ report.unknown|length }} need info
+      </span>
+    </div>
+
+    {% if report.criteria %}
+      <ul class="checklist">
+        {% for c in report.criteria %}
+          <li class="crit crit-{{ c.status }}">
+            <div class="crit-icon">
+              {% if c.status == 'met' %}✅{% elif c.status == 'not_met' %}❌{% else %}❔{% endif %}
+            </div>
+            <div class="crit-body">
+              <div class="fw-bold">
+                {{ c.label }}
+                {% if c.mandatory %}
+                  <span class="badge badge-primary">Mandatory</span>
+                {% else %}
+                  <span class="badge badge-muted">Preferred</span>
+                {% endif %}
+              </div>
+              <div class="small">{{ c.explanation }}</div>
+              {% if c.description %}<div class="small text-muted">{{ c.description }}</div>{% endif %}
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">📭</div>
+        <p>No specific conditions are listed for this scholarship.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Right column -->
+  <div class="side-col">
+
+    <div class="card">
+      <h4 class="card-title mb-2">🎯 What to do next</h4>
+      {% if report.not_met or report.unknown %}
+        <ul class="checklist">
+          {% for c in report.not_met %}
+            <li class="check-pending">
+              <strong>{{ c.label }}:</strong>
+              {% if c.mandatory %}This mandatory condition isn't met, so you may not qualify.{% else %}Optional, so you can still apply.{% endif %}
+            </li>
+          {% endfor %}
+          {% for c in report.unknown %}
+            <li class="check-partial">
+              <strong>{{ c.label }}:</strong> add this to your profile or check the official page.
+            </li>
+          {% endfor %}
+        </ul>
+        {% if report.unknown %}
+          <a href="{{ url_for('profile.edit_profile') }}" class="btn btn-primary btn-block btn-sm mt-2">Update my profile</a>
+        {% endif %}
+      {% else %}
+        <p class="small text-muted" style="margin:0;">All checked conditions are met. Prepare your documents and apply before the deadline.</p>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h4 class="card-title">📁 Required documents</h4>
+        {% if doc_report and doc_report.mandatory_total %}
+          <span class="small text-muted">{{ doc_report.mandatory_ready }} / {{ doc_report.mandatory_total }} mandatory ready</span>
+        {% endif %}
+      </div>
+
+      {% if doc_report and doc_report.documents %}
+        <ul class="checklist">
+          {% for d in doc_report.documents %}
+            <li class="doc-row">
+              <span>{% if d.status == 'available' %}✅{% else %}❌{% endif %}</span>
+              <span class="doc-row-name">
+                {{ d.name }}
+                <span class="small text-muted">· {{ 'ready' if d.status == 'available' else 'missing' }}</span>
+              </span>
+              {% if d.mandatory %}
+                <span class="badge badge-primary">Required</span>
+              {% else %}
+                <span class="badge badge-muted">Optional</span>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+        {% if doc_report.all_ready %}
+          <p class="small text-muted mt-2" style="margin-bottom:0;">All mandatory documents are ready. 🎉</p>
+        {% else %}
+          <a href="{{ url_for('documents.index') }}" class="btn btn-primary btn-block btn-sm mt-2">Update my documents</a>
+        {% endif %}
+      {% elif documents %}
+        <ul class="checklist">
+          {% for d in documents %}
+            <li class="check-pending">
+              {{ d['name'] }}
+              {% if d['is_mandatory'] %}
+                <span class="badge badge-primary">Required</span>
+              {% else %}
+                <span class="badge badge-muted">Optional</span>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="small text-muted" style="margin:0;">No documents are listed for this scholarship.</p>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+
+<div class="disclaimer">{{ disclaimer }}</div>
+
+<style>
+  .profile-warning { border-left: 4px solid var(--warning); }
+  .side-col { display: flex; flex-direction: column; gap: 1.2rem; }
+  .tone-success { --tone: var(--success); }
+  .tone-warning { --tone: var(--warning); }
+  .tone-danger  { --tone: var(--danger); }
+  .badge.tone-badge { background: var(--tone, var(--primary)); color: #fff; }
+  .progress-bar.tone-bar { background: var(--tone, var(--primary)); }
+  .crit { display: flex; gap: .7rem; align-items: flex-start; padding: .7rem 0; border-bottom: 1px solid var(--border, #e5e7eb); }
+  .crit:last-child { border-bottom: 0; }
+  .crit-icon { font-size: 1.2rem; line-height: 1.4; }
+  .crit-body { flex: 1; }
+  .doc-row { display: flex; gap: .6rem; align-items: center; padding: .45rem 0; }
+  .doc-row-name { flex: 1; }
+</style>
+
+<script>
+  document.querySelectorAll('.progress-bar[data-width]').forEach(function (el) {
+    el.style.width = el.getAttribute('data-width') + '%';
+  });
+</script>
+
+{% endblock %}
