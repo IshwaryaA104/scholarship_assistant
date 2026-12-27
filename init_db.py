@@ -10,6 +10,7 @@ IMPORTANT:
 
 Usage:
     python init_db.py                        (creates DB if missing; asks before overwriting)
+    python init_db.py --ensure               (non-destructive: create missing tables & master rows)
     python init_db.py --create-admin         (prompt to create an admin account)
     python init_db.py --reset --create-admin (recreate clean DB and prompt for admin)
 """
@@ -21,6 +22,7 @@ import sys
 
 from werkzeug.security import generate_password_hash
 from config import Config
+from database.db import ensure_db_initialized
 
 
 def load_json(name):
@@ -29,7 +31,9 @@ def load_json(name):
 
 
 def build_database(db_path, schema_file=Config.SCHEMA_FILE):
-    os.makedirs(os.path.dirname(db_path), exist_ok=True)
+    parent = os.path.dirname(os.path.abspath(db_path))
+    if parent:
+        os.makedirs(parent, exist_ok=True)
     if os.path.exists(db_path):
         os.remove(db_path)
 
@@ -79,6 +83,22 @@ def create_admin_interactive(db_path):
 
 if __name__ == "__main__":
     path = Config.DATABASE
+    if "--ensure" in sys.argv:
+        ensure_db_initialized(
+            db_path=path,
+            schema_file=Config.SCHEMA_FILE,
+            seed_dir=Config.SEED_DIR,
+            auto_seed_scholarships=Config.AUTO_SEED_SCHOLARSHIPS,
+            admin_email=Config.ADMIN_EMAIL,
+            admin_password=Config.ADMIN_PASSWORD,
+            admin_name=Config.ADMIN_NAME,
+            min_password_length=Config.MIN_PASSWORD_LENGTH,
+        )
+        print(f"Database verified and ready at {path} (existing data preserved).")
+        if "--create-admin" in sys.argv:
+            create_admin_interactive(path)
+        sys.exit(0)
+
     if os.path.exists(path) and "--reset" not in sys.argv:
         answer = input(
             f"WARNING: {path} already exists!\n"
