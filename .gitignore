@@ -11,3 +11,5 @@ venv/
 .env
 .vscode/
 Thumbs.db
+
+database/backups/*.db
