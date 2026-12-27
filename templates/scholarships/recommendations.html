@@ -1,0 +1,266 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Eligible Scholarships' if status_filter == 'eligible' else 'Scholarship Recommendations' }}{% endblock %}
+{% block page_title %}{{ 'Eligible Scholarships' if status_filter == 'eligible' else 'Scholarship Recommendations' }}{% endblock %}
+
+{% block content %}
+
+{% set tabs = [
+  ('all', 'All', counts.total),
+  ('eligible', 'Eligible', counts.eligible),
+  ('needs_info', 'Needs more info', counts.needs_info),
+  ('not_eligible', 'Not eligible', counts.not_eligible)
+] %}
+
+{% if not has_profile %}
+<div class="card mb-3 profile-warning">
+  <div class="d-flex justify-between align-center flex-wrap gap-2">
+    <div>
+      <h4 class="card-title" style="margin-bottom:.25rem;">Complete your profile for accurate matches</h4>
+      <p class="small text-muted" style="margin:0;">Without profile details, most conditions can only be shown as "needs more info".</p>
+    </div>
+    <a href="{{ url_for('profile.edit_profile') }}" class="btn btn-primary btn-sm">Create profile</a>
+  </div>
+</div>
+{% else %}
+<div class="card mb-3 profile-strip">
+  <div class="d-flex justify-between align-center flex-wrap gap-2">
+    <div class="small">
+      <strong>Matching against your profile ({{ completeness|int(0) }}% complete):</strong>
+      <span class="profile-pills">
+        {% if profile.get('gender') %}<span class="pill">{{ profile['gender'] }}</span>{% endif %}
+        {% if profile.get('course') %}<span class="pill">{{ profile['course'] }}{% if profile.get('year_of_study') %} · Yr {{ profile['year_of_study'] }}{% endif %}</span>{% endif %}
+        {% if profile.get('cgpa') is not none and profile.get('cgpa') != '' %}<span class="pill">CGPA {{ profile['cgpa'] }}</span>{% endif %}
+        {% if profile.get('annual_income') is not none and profile.get('annual_income') != '' %}<span class="pill">Income ₹{{ "{:,}".format(profile['annual_income']|int(0)) }}</span>{% endif %}
+        {% if profile.get('category') %}<span class="pill">{{ profile['category'] }}</span>{% endif %}
+        {% if profile.get('state') %}<span class="pill">{{ profile['state'] }}</span>{% endif %}
+        {% if profile.get('college_type') %}<span class="pill">{{ profile['college_type'] }}</span>{% endif %}
+        {% if profile.get('first_graduate') == 1 %}<span class="pill">First Graduate</span>{% endif %}
+        {% if profile.get('is_disabled') == 1 %}<span class="pill">PwD</span>{% endif %}
+      </span>
+    </div>
+    <a href="{{ url_for('profile.edit_profile') }}" class="btn btn-outline btn-sm">Edit profile</a>
+  </div>
+</div>
+{% endif %}
+
+<!-- Filter tabs -->
+<div class="d-flex flex-wrap gap-2 mb-3">
+  {% for key, label, n in tabs %}
+    <a href="{{ url_for('recommendations.index', status=key) }}"
+       class="btn btn-sm {{ 'btn-primary' if status_filter == key else 'btn-outline' }}">
+      {{ label }} ({{ n }})
+    </a>
+  {% endfor %}
+</div>
+
+{% if reports %}
+<div class="rec-stack mb-3">
+  {% for r in reports %}
+    {% set s = r.scholarship %}
+    {% set dr = r.doc_report %}
+    <div class="card rec-card tone-{{ r.tone }}">
+
+      <!-- Header: status badges & deadline -->
+      <div class="d-flex justify-between align-center flex-wrap gap-2">
+        <div class="d-flex gap-1 flex-wrap align-center">
+          <span class="badge tone-badge">{{ r.status_label }}</span>
+          {% if r.is_verified_record %}
+            <span class="badge badge-verified">✓ Verified official record</span>
+          {% else %}
+            <span class="badge badge-muted">Verification pending</span>
+          {% endif %}
+          {% if s.provider_type %}
+            <span class="badge badge-muted">{{ s.provider_type }}</span>
+          {% endif %}
+        </div>
+        {% if r.is_closed %}
+          <span class="badge badge-muted">Closed</span>
+        {% elif r.days_left is not none %}
+          <span class="small fw-bold">⏰ {{ r.days_left }} day{{ '' if r.days_left == 1 else 's' }} left</span>
+        {% endif %}
+      </div>
+
+      <!-- Scholarship name & provider -->
+      <div>
+        <h3 style="margin-bottom:.15rem;">{{ s.name }}</h3>
+        <div class="small text-muted">{{ s.provider or 'Provider not listed' }}</div>
+        {% if s.description %}
+          <p class="small mt-1" style="margin-bottom:0;">{{ s.description }}</p>
+        {% endif %}
+      </div>
+
+      <!-- Key facts row: Amount, Last date, Match score, Last verified -->
+      <div class="facts-grid">
+        <div class="fact-item">
+          <div class="small text-muted">Scholarship amount</div>
+          <div class="fw-bold">
+            {% if s.amount %}₹{{ "{:,}".format(s.amount|int(0)) }} / year{% else %}As per official guidelines{% endif %}
+          </div>
+        </div>
+        <div class="fact-item">
+          <div class="small text-muted">Last date</div>
+          <div class="fw-bold">
+            {% if s.closes_on %}{{ s.closes_on }}{% else %}Check official portal{% endif %}
+          </div>
+        </div>
+        <div class="fact-item">
+          <div class="small text-muted">Last verified</div>
+          <div class="fw-bold">{{ s.last_verified_on or 'Not yet verified' }}</div>
+        </div>
+        <div class="fact-item">
+          <div class="small text-muted">Match score</div>
+          <div class="fw-bold">{{ r.match_score }}%</div>
+          <div class="progress" style="height:6px;margin-top:.2rem;">
+            <div class="progress-bar tone-bar" data-width="{{ r.match_score }}"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary & Eligibility Criteria (with per-condition reasons) -->
+      <div class="section-box">
+        <div class="small fw-bold mb-1">📋 Eligibility criteria &amp; match reasons</div>
+        <p class="small mb-1">{{ r.summary }}</p>
+        {% if r.criteria %}
+          <ul class="reasons-list small">
+            {% for c in r.criteria %}
+              <li class="crit-line crit-{{ c.status }}">
+                <span>{% if c.status == 'met' %}✅{% elif c.status == 'not_met' %}❌{% else %}❔{% endif %}</span>
+                <span>
+                  <strong>{{ c.label }}</strong>
+                  {% if c.mandatory %}<span class="mini-tag">Required</span>{% else %}<span class="mini-tag mini-opt">Preferred</span>{% endif %}
+                  — {{ c.explanation }}
+                </span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% elif s.eligibility_summary %}
+          <p class="small text-muted" style="margin:0;">{{ s.eligibility_summary }}</p>
+        {% else %}
+          <p class="small text-muted" style="margin:0;">Review official eligibility criteria on the scheme portal.</p>
+        {% endif %}
+      </div>
+
+      <!-- Required Documents -->
+      <div class="section-box">
+        <div class="d-flex justify-between align-center flex-wrap gap-1 mb-1">
+          <div class="small fw-bold">📁 Required documents</div>
+          {% if dr and dr.mandatory_total %}
+            <span class="small text-muted">{{ dr.mandatory_verified }} / {{ dr.mandatory_total }} mandatory verified</span>
+          {% endif %}
+        </div>
+        {% if dr and dr.documents %}
+          <div class="doc-chips">
+            {% for d in dr.documents %}
+              <span class="doc-chip doc-chip-{{ d.status_tone }}" title="{{ d.status_label }}">
+                {{ d.status_icon }} {{ d.name }}{% if not d.mandatory %} (opt){% endif %}
+              </span>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p class="small text-muted" style="margin:0;">Check official guidelines for required document list.</p>
+        {% endif %}
+      </div>
+
+      <!-- Official individual application link + Apply Now button -->
+      <div class="apply-bar">
+        <div class="small apply-url-wrap">
+          <span class="text-muted">Official application / scheme page:</span><br>
+          {% if s.application_url %}
+            <a href="{{ s.application_url }}" target="_blank" rel="noopener noreferrer" class="apply-url">{{ s.application_url }}</a>
+          {% elif s.official_url %}
+            <a href="{{ s.official_url }}" target="_blank" rel="noopener noreferrer" class="apply-url">{{ s.official_url }}</a>
+          {% else %}
+            <span class="text-muted">Official application link unavailable</span>
+          {% endif %}
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+          <a href="{{ url_for('recommendations.detail', scholarship_id=s.id) }}" class="btn btn-outline btn-sm">
+            Full analysis →
+          </a>
+          <a href="{{ url_for('readiness.detail', scholarship_id=s.id) }}" class="btn btn-outline btn-sm">
+            Readiness plan
+          </a>
+          {% if s.application_url %}
+            <a href="{{ s.application_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-success btn-sm">
+              Apply Now ↗
+            </a>
+          {% endif %}
+        </div>
+      </div>
+
+    </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card mb-3">
+  <div class="empty-state">
+    <div class="empty-icon">🏛️</div>
+    {% if counts.total == 0 %}
+      <h4>No active official scholarships in the database yet</h4>
+      <p>
+        There are currently <strong>0 active non-sample scholarship records</strong> stored in SQLite
+        {% if hidden_sample_count %}
+          ({{ hidden_sample_count }} legacy sample record{{ '' if hidden_sample_count == 1 else 's are' }} hidden so dummy data is never shown)
+        {% endif %}.
+        Once genuine schemes from official portals are added, matching scholarships and reasons will appear here automatically.
+      </p>
+      {% if session.get('is_admin') %}
+        <a href="{{ url_for('admin.new_scholarship') }}" class="btn btn-primary">+ Add official scholarship</a>
+      {% endif %}
+    {% else %}
+      <h4>No scholarships in this category</h4>
+      <p>
+        {% if status_filter == 'eligible' %}
+          None of the {{ counts.total }} active scholarship(s) currently meet all mandatory criteria for your profile.
+          Check <strong>Not eligible ({{ counts.not_eligible }})</strong> or <strong>All ({{ counts.total }})</strong> to see the exact reasons.
+        {% else %}
+          Try another tab, or update your profile to improve your matches.
+        {% endif %}
+      </p>
+      <a href="{{ url_for('recommendations.index') }}" class="btn btn-primary">Show all ({{ counts.total }})</a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<div class="disclaimer">{{ disclaimer }}</div>
+
+<style>
+  .rec-stack { display: flex; flex-direction: column; gap: 1.25rem; }
+  .rec-card { display: flex; flex-direction: column; gap: .85rem; border-left: 4px solid var(--tone, var(--primary)); }
+  .profile-warning { border-left: 4px solid var(--warning); }
+  .profile-strip { border-left: 4px solid var(--primary); }
+  .profile-pills { display: inline-flex; flex-wrap: wrap; gap: .35rem; margin-left: .35rem; }
+  .pill { display: inline-block; padding: .15rem .55rem; border-radius: 999px; background: var(--primary-light); color: var(--primary-dark); font-weight: 600; font-size: .78rem; }
+  .facts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; padding: .7rem .85rem; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); }
+  .section-box { padding: .65rem .85rem; border-radius: 10px; border: 1px solid var(--border); background: #fff; }
+  .reasons-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .3rem; }
+  .crit-line { display: flex; gap: .45rem; align-items: flex-start; line-height: 1.4; }
+  .crit-met { color: #065f46; }
+  .crit-not_met { color: #991b1b; }
+  .crit-unknown { color: #92400e; }
+  .mini-tag { display: inline-block; font-size: .7rem; font-weight: 700; padding: .05rem .35rem; border-radius: 4px; background: var(--primary-light); color: var(--primary-dark); margin: 0 .15rem; }
+  .mini-opt { background: #f1f5f9; color: #475569; }
+  .doc-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .doc-chip { font-size: .78rem; padding: .2rem .55rem; border-radius: 999px; border: 1px solid var(--border); background: var(--bg); }
+  .doc-chip-success { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+  .doc-chip-warning { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+  .doc-chip-danger { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+  .apply-bar { display: flex; justify-content: space-between; align-items: center; gap: .9rem; flex-wrap: wrap; padding-top: .4rem; border-top: 1px solid var(--border); }
+  .apply-url-wrap { flex: 1; min-width: 240px; }
+  .apply-url { word-break: break-all; font-weight: 600; }
+  .tone-success { --tone: var(--success); }
+  .tone-warning { --tone: var(--warning); }
+  .tone-danger  { --tone: var(--danger); }
+  .badge.tone-badge { background: var(--tone, var(--primary)); color: #fff; }
+  .badge-verified { background: var(--success); color: #fff; }
+  .progress-bar.tone-bar { background: var(--tone, var(--primary)); }
+</style>
+
+<script>
+  document.querySelectorAll('.progress-bar[data-width]').forEach(function (el) {
+    el.style.width = el.getAttribute('data-width') + '%';
+  });
+</script>
+
+{% endblock %}

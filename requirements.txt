@@ -1,0 +1,8 @@
+Flask>=3.0
+Werkzeug>=3.0
+gunicorn>=21.2
+python-dotenv>=1.0
+# Optional OCR dependencies (requires Tesseract binary for image OCR)
+Pillow>=10.0
+pytesseract>=0.3.10
+pypdf>=4.0

@@ -1,0 +1,116 @@
+{
+  "_notice": "ALL ENTRIES BELOW ARE FICTIONAL SAMPLE DATA FOR DEVELOPMENT AND TESTING. They are NOT real or official schemes. Replace with verified data from official sources (see README).",
+  "scholarships": [
+    {
+      "name": "SAMPLE - Merit Excellence Scholarship",
+      "provider": "Sample Foundation A", "provider_type": "Private",
+      "description": "Sample merit-based award for students with strong academic performance.",
+      "amount": 40000, "opens_in_days": -20, "closes_in_days": 25,
+      "criteria": [
+        {"field": "cgpa", "operator": "gte", "value": "8.0", "is_mandatory": 1, "description": "CGPA must be 8.0 or above"},
+        {"field": "year_of_study", "operator": "in", "value": "2,3,4", "is_mandatory": 1, "description": "Must be in 2nd, 3rd or 4th year"}
+      ],
+      "documents": [["marksheet",1],["bonafide",1],["aadhaar",1],["bank_passbook",1],["photo",0]]
+    },
+    {
+      "name": "SAMPLE - Low Income Support Grant",
+      "provider": "Sample State Education Board", "provider_type": "Government",
+      "description": "Sample need-based support for students from low-income families.",
+      "amount": 30000, "opens_in_days": -10, "closes_in_days": 40,
+      "criteria": [
+        {"field": "annual_income", "operator": "lte", "value": "250000", "is_mandatory": 1, "description": "Family annual income must be Rs 2,50,000 or less"},
+        {"field": "cgpa", "operator": "gte", "value": "6.0", "is_mandatory": 1, "description": "CGPA must be 6.0 or above"}
+      ],
+      "documents": [["income_cert",1],["bonafide",1],["marksheet",1],["aadhaar",1],["bank_passbook",1]]
+    },
+    {
+      "name": "SAMPLE - Community Upliftment Scholarship",
+      "provider": "Sample Welfare Department", "provider_type": "Government",
+      "description": "Sample scholarship for students from selected community categories with income limits.",
+      "amount": 35000, "opens_in_days": 5, "closes_in_days": 60,
+      "criteria": [
+        {"field": "category", "operator": "in", "value": "SC,ST,OBC,MBC,BC", "is_mandatory": 1, "description": "Category must be one of SC, ST, OBC, MBC or BC"},
+        {"field": "annual_income", "operator": "lte", "value": "300000", "is_mandatory": 1, "description": "Family annual income must be Rs 3,00,000 or less"},
+        {"field": "cgpa", "operator": "gte", "value": "5.5", "is_mandatory": 0, "description": "CGPA of 5.5 or above preferred"}
+      ],
+      "documents": [["community_cert",1],["income_cert",1],["bonafide",1],["aadhaar",1],["bank_passbook",1],["photo",0]]
+    },
+    {
+      "name": "SAMPLE - Women in Technology Award",
+      "provider": "Sample Tech Trust", "provider_type": "Private",
+      "description": "Sample award encouraging women pursuing engineering and technology courses.",
+      "amount": 50000, "opens_in_days": -5, "closes_in_days": 18,
+      "criteria": [
+        {"field": "gender", "operator": "eq", "value": "Female", "is_mandatory": 1, "description": "Applicant must be female"},
+        {"field": "course", "operator": "in", "value": "B.E.,B.Tech", "is_mandatory": 1, "description": "Must be enrolled in B.E. or B.Tech"},
+        {"field": "cgpa", "operator": "gte", "value": "7.0", "is_mandatory": 1, "description": "CGPA must be 7.0 or above"}
+      ],
+      "documents": [["marksheet",1],["bonafide",1],["aadhaar",1],["bank_passbook",1],["photo",1]]
+    },
+    {
+      "name": "SAMPLE - First Generation Learner Grant",
+      "provider": "Sample Education Trust", "provider_type": "Private",
+      "description": "Sample support for students who are the first graduates in their families.",
+      "amount": 25000, "opens_in_days": 0, "closes_in_days": 35,
+      "criteria": [
+        {"field": "first_graduate", "operator": "is_true", "value": "", "is_mandatory": 1, "description": "Must be a first-generation graduate"},
+        {"field": "annual_income", "operator": "lte", "value": "400000", "is_mandatory": 0, "description": "Family income of Rs 4,00,000 or less preferred"}
+      ],
+      "documents": [["first_grad_cert",1],["bonafide",1],["aadhaar",1],["bank_passbook",1]]
+    },
+    {
+      "name": "SAMPLE - Inclusive Education Assistance",
+      "provider": "Sample Social Justice Dept", "provider_type": "Government",
+      "description": "Sample assistance for students with disabilities.",
+      "amount": 45000, "opens_in_days": -2, "closes_in_days": 50,
+      "criteria": [
+        {"field": "is_disabled", "operator": "is_true", "value": "", "is_mandatory": 1, "description": "Applicant must have a recognised disability"},
+        {"field": "cgpa", "operator": "gte", "value": "5.0", "is_mandatory": 0, "description": "CGPA of 5.0 or above preferred"}
+      ],
+      "documents": [["disability_cert",1],["bonafide",1],["aadhaar",1],["bank_passbook",1]]
+    },
+    {
+      "name": "SAMPLE - Government College Support Scheme",
+      "provider": "Sample State Higher Education Dept", "provider_type": "Government",
+      "description": "Sample scheme for students in government and aided colleges.",
+      "amount": 20000, "opens_in_days": 10, "closes_in_days": 70,
+      "criteria": [
+        {"field": "college_type", "operator": "in", "value": "Government,Aided", "is_mandatory": 1, "description": "College must be Government or Aided"},
+        {"field": "annual_income", "operator": "lte", "value": "500000", "is_mandatory": 1, "description": "Family annual income must be Rs 5,00,000 or less"}
+      ],
+      "documents": [["income_cert",1],["bonafide",1],["fee_receipt",1],["aadhaar",1],["bank_passbook",1]]
+    },
+    {
+      "name": "SAMPLE - State Resident Talent Award",
+      "provider": "Sample State Council", "provider_type": "Government",
+      "description": "Sample award for state residents with strong academics.",
+      "amount": 30000, "opens_in_days": -30, "closes_in_days": 6,
+      "criteria": [
+        {"field": "state", "operator": "eq", "value": "Tamil Nadu", "is_mandatory": 1, "description": "Must be a resident of Tamil Nadu"},
+        {"field": "cgpa", "operator": "gte", "value": "7.5", "is_mandatory": 1, "description": "CGPA must be 7.5 or above"}
+      ],
+      "documents": [["marksheet",1],["bonafide",1],["aadhaar",1],["bank_passbook",1],["photo",1]]
+    },
+    {
+      "name": "SAMPLE - Final Year Project Innovation Grant",
+      "provider": "Sample Industry Forum", "provider_type": "Private",
+      "description": "Sample grant for senior students working on innovation projects.",
+      "amount": 60000, "opens_in_days": 15, "closes_in_days": 90,
+      "criteria": [
+        {"field": "year_of_study", "operator": "gte", "value": "3", "is_mandatory": 1, "description": "Must be in 3rd year or above"},
+        {"field": "cgpa", "operator": "gte", "value": "7.0", "is_mandatory": 1, "description": "CGPA must be 7.0 or above"}
+      ],
+      "documents": [["marksheet",1],["bonafide",1],["aadhaar",1]]
+    },
+    {
+      "name": "SAMPLE - Rural Talent Scholarship (Closed Example)",
+      "provider": "Sample Rural Trust", "provider_type": "Private",
+      "description": "Sample scholarship whose deadline has already passed, to test overdue handling.",
+      "amount": 15000, "opens_in_days": -60, "closes_in_days": -3,
+      "criteria": [
+        {"field": "annual_income", "operator": "lte", "value": "200000", "is_mandatory": 1, "description": "Family annual income must be Rs 2,00,000 or less"}
+      ],
+      "documents": [["income_cert",1],["bonafide",1],["aadhaar",1]]
+    }
+  ]
+}

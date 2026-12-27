@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Verify Documents{% endblock %}
+{% block page_title %}Admin · Document Verification Queue{% endblock %}
+
+{% block content %}
+
+{% set tabs = [
+  ('pending', 'Pending', counts.pending),
+  ('rejected', 'Rejected', counts.rejected),
+  ('verified', 'Verified', counts.verified),
+  ('all', 'All Uploaded', counts.total_uploaded),
+] %}
+
+<div class="card mb-3">
+  <p class="small" style="margin:0;">
+    <strong>Manual verification notice:</strong> Automated OCR flags help spot unreadable scans or wrong
+    document types, but are <strong>not</strong> official issuer checks. Issuer API status:
+    <em>{{ issuer_info.status_text }}</em>.
+    {% if not ocr_info.tesseract_binary %}
+      Image OCR (Tesseract) is not installed on this server.
+    {% endif %}
+  </p>
+</div>
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+  {% for key, label, n in tabs %}
+    <a href="{{ url_for('admin.documents', status=key) }}"
+       class="btn btn-sm {{ 'btn-primary' if status_filter == key else 'btn-outline' }}">
+      {{ label }} ({{ n }})
+    </a>
+  {% endfor %}
+</div>
+
+{% if items %}
+<div class="admin-doc-list">
+  {% for d in items %}
+    <div class="card admin-doc-card admin-doc-{{ d.status }}">
+      <div class="d-flex justify-between align-center flex-wrap gap-2 mb-1">
+        <div>
+          <h4 class="card-title" style="margin:0;">{{ d.status_icon }} {{ d.doc_name }}</h4>
+          <div class="small text-muted">
+            Student: <strong>{{ d.student_name }}</strong> ({{ d.student_email }})
+          </div>
+        </div>
+        <span class="badge badge-tone-{{ d.status_tone }}">{{ d.status_label }}</span>
+      </div>
+
+      <div class="small doc-meta mb-2">
+        <div><strong>File:</strong> {{ d.original_filename or 'document' }} · Uploaded: {{ d.uploaded_at or '—' }}</div>
+        {% if d.verification_source_label %}
+          <div><strong>Source:</strong> {{ d.verification_source_label }}</div>
+        {% endif %}
+        {% if d.findings and d.findings.note %}
+          <div><strong>Automated OCR note:</strong> {{ d.findings.note }}</div>
+        {% endif %}
+        {% if d.findings and d.findings.masked_aadhaar_warning %}
+          <div class="text-danger"><strong>Privacy flag:</strong> Unmasked 12-digit number pattern detected in upload.</div>
+        {% endif %}
+        {% if d.rejection_reason %}
+          <div class="text-danger"><strong>Rejection reason:</strong> {{ d.rejection_reason }}</div>
+        {% endif %}
+        {% if d.reviewed_at %}
+          <div class="text-muted">Reviewed by {{ d.reviewer_name or 'Admin' }} on {{ d.reviewed_at }}</div>
+        {% endif %}
+      </div>
+
+      <div class="d-flex gap-2 flex-wrap mb-2">
+        <a href="{{ url_for('documents.view_file', doc_row_id=d.id) }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">
+          Open file ↗
+        </a>
+        <a href="{{ url_for('documents.view_file', doc_row_id=d.id, download=1) }}" class="btn btn-outline btn-sm">
+          Download
+        </a>
+      </div>
+
+      <!-- Review decision form -->
+      <div class="review-actions">
+        <form method="POST" action="{{ url_for('admin.review_document', doc_row_id=d.id) }}" class="d-inline">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="decision" value="verified">
+          <input type="hidden" name="return_status" value="{{ status_filter }}">
+          <button type="submit" class="btn btn-success btn-sm">✅ Approve (Verify)</button>
+        </form>
+
+        <form method="POST" action="{{ url_for('admin.review_document', doc_row_id=d.id) }}" class="reject-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="decision" value="rejected">
+          <input type="hidden" name="return_status" value="{{ status_filter }}">
+          <input type="text"
+                 name="rejection_reason"
+                 class="form-control"
+                 placeholder="Rejection reason (required to reject)"
+                 maxlength="500"
+                 required>
+          <button type="submit" class="btn btn-danger btn-sm">❌ Reject</button>
+        </form>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card">
+  <div class="empty-state">
+    <div class="empty-icon">✨</div>
+    <h4>No documents in this filter</h4>
+    <p>Switch tabs above to inspect other uploaded documents.</p>
+  </div>
+</div>
+{% endif %}
+
+<style>
+  .admin-doc-list { display: flex; flex-direction: column; gap: 1rem; }
+  .admin-doc-card { border-left: 4px solid var(--border); }
+  .admin-doc-verified { border-left-color: var(--success); }
+  .admin-doc-pending { border-left-color: var(--warning); }
+  .admin-doc-rejected { border-left-color: var(--danger); }
+  .doc-meta { padding: .6rem .8rem; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); }
+  .review-actions { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; }
+  .reject-form { display: flex; gap: .5rem; flex: 1; min-width: 260px; align-items: center; }
+  .badge-tone-success { background: var(--success); color: #fff; }
+  .badge-tone-warning { background: var(--warning); color: #fff; }
+  .badge-tone-danger { background: var(--danger); color: #fff; }
+  .d-inline { display: inline-block; }
+</style>
+
+{% endblock %}

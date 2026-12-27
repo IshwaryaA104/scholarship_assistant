@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Scholarship' if editing else 'Add Scholarship' }}{% endblock %}
+{% block page_title %}{{ 'Edit Scholarship Record' if editing else 'Add Official Scholarship Record' }}{% endblock %}
+
+{% block content %}
+
+<a href="{{ url_for('admin.scholarships') }}" class="btn btn-outline btn-sm mb-3">← Back to scholarships</a>
+
+{% set s = scholarship or {} %}
+
+<div class="card mb-3">
+  <p class="small" style="margin:0;">
+    Copy verified details directly from the official portal
+    (<a href="{{ nsp_url }}" target="_blank" rel="noopener noreferrer">scholarships.gov.in ↗</a>)
+    or the concerned ministry/state website. Never invent deadlines, amounts, or links.
+    Leave optional fields blank if official details are unavailable.
+  </p>
+</div>
+
+<form method="POST"
+      action="{{ url_for('admin.edit_scholarship', scholarship_id=s.id) if editing else url_for('admin.new_scholarship') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="card mb-3">
+    <h4 class="card-title mb-2">Scheme details</h4>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="name">Official scholarship name *</label>
+        <input class="form-control" type="text" id="name" name="name" required value="{{ s.get('name') or '' }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="provider">Ministry / Provider *</label>
+        <input class="form-control" type="text" id="provider" name="provider" required value="{{ s.get('provider') or '' }}">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="provider_type">Provider type</label>
+        <select class="form-control" id="provider_type" name="provider_type">
+          <option value="">Select type</option>
+          {% for pt in provider_types %}
+            <option value="{{ pt }}" {{ 'selected' if s.get('provider_type') == pt }}>{{ pt }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="amount">Award amount per year (INR, optional)</label>
+        <input class="form-control" type="number" id="amount" name="amount" min="0" value="{{ s.get('amount') if s.get('amount') is not none else '' }}">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="opens_on">Opens on (YYYY-MM-DD)</label>
+        <input class="form-control" type="date" id="opens_on" name="opens_on" value="{{ s.get('opens_on') or '' }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="closes_on">Deadline / Closes on (YYYY-MM-DD)</label>
+        <input class="form-control" type="date" id="closes_on" name="closes_on" value="{{ s.get('closes_on') or '' }}">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="application_status">Application status</label>
+        <select class="form-control" id="application_status" name="application_status">
+          {% for st in app_statuses %}
+            <option value="{{ st }}" {{ 'selected' if (s.get('application_status') or 'unknown') == st }}>{{ st|title }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="last_verified_on">Last verified on (YYYY-MM-DD)</label>
+        <input class="form-control" type="date" id="last_verified_on" name="last_verified_on" value="{{ s.get('last_verified_on') or '' }}">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="description">Overview / Description</label>
+      <textarea class="form-control" id="description" name="description" rows="2">{{ s.get('description') or '' }}</textarea>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="eligibility_summary">Official eligibility summary</label>
+      <textarea class="form-control" id="eligibility_summary" name="eligibility_summary" rows="2"
+                placeholder="Paste official eligibility criteria summary if published">{{ s.get('eligibility_summary') or '' }}</textarea>
+    </div>
+
+    <div class="form-group" style="margin-bottom:0;">
+      <label class="form-label" for="documents_note">Official documents note</label>
+      <textarea class="form-control" id="documents_note" name="documents_note" rows="2"
+                placeholder="Optional note on document specifications">{{ s.get('documents_note') or '' }}</textarea>
+    </div>
+  </div>
+
+  <div class="card mb-3">
+    <h4 class="card-title mb-2">Official links &amp; verification</h4>
+    <div class="form-group">
+      <label class="form-label" for="official_url">Official portal / scheme URL (https://)</label>
+      <input class="form-control" type="url" id="official_url" name="official_url" placeholder="https://scholarships.gov.in/" value="{{ s.get('official_url') or '' }}">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="application_url">Official application page URL (for Apply Now button)</label>
+      <input class="form-control" type="url" id="application_url" name="application_url" placeholder="https://scholarships.gov.in/..." value="{{ s.get('application_url') or '' }}">
+      <p class="form-hint">The student <strong>Apply Now</strong> button appears only when a valid official application URL is entered here.</p>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="source_url">Source verification URL (official guideline / portal page)</label>
+      <input class="form-control" type="url" id="source_url" name="source_url" placeholder="https://scholarships.gov.in/..." value="{{ s.get('source_url') or '' }}">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="source_note">Source / verification note</label>
+      <input class="form-control" type="text" id="source_note" name="source_note" placeholder="e.g. Checked on NSP scheme guidelines PDF" value="{{ s.get('source_note') or '' }}">
+    </div>
+
+    <div class="d-flex gap-2 flex-wrap">
+      <label class="form-check">
+        <input type="checkbox" name="is_verified" {{ 'checked' if s.get('is_verified') in (1, True, '1', 'on') }}>
+        <span>Mark as <strong>Verified</strong> against official source</span>
+      </label>
+      <label class="form-check">
+        <input type="checkbox" name="is_active" {{ 'checked' if s.get('is_active') in (1, True, '1', 'on') }}>
+        <span>Visible to students (<strong>Active</strong>)</span>
+      </label>
+    </div>
+  </div>
+
+  <!-- Required documents mapping -->
+  <div class="card mb-3">
+    <h4 class="card-title mb-2">Required documents</h4>
+    <div class="grid grid-2">
+      {% for dt in doc_types %}
+        {% set mode = doc_modes.get(dt.id, 'none') %}
+        <div class="d-flex justify-between align-center gap-2" style="padding:.35rem 0;border-bottom:1px solid var(--border);">
+          <span class="small fw-bold">{{ dt.name }}</span>
+          <select class="form-control" name="doc_mode_{{ dt.id }}" style="width:auto;padding:.3rem .6rem;font-size:.82rem;">
+            <option value="none" {{ 'selected' if mode == 'none' }}>Not required</option>
+            <option value="mandatory" {{ 'selected' if mode == 'mandatory' }}>Mandatory</option>
+            <option value="optional" {{ 'selected' if mode == 'optional' }}>Optional</option>
+          </select>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="d-flex gap-2 mb-3">
+    <button type="submit" class="btn btn-primary btn-lg">💾 Save scholarship record</button>
+    <a href="{{ url_for('admin.scholarships') }}" class="btn btn-outline btn-lg">Cancel</a>
+  </div>
+</form>
+
+{% if editing %}
+<!-- Structured eligibility criteria editor -->
+<div class="card mb-3">
+  <h4 class="card-title mb-2">Structured Eligibility Rules (used by Eligibility Engine)</h4>
+  {% if criteria %}
+    <ul class="checklist mb-3">
+      {% for c in criteria %}
+        <li class="d-flex justify-between align-center gap-2" style="padding:.4rem 0;border-bottom:1px solid var(--border);">
+          <div class="small">
+            <strong>{{ c.field }} {{ c.operator }} {{ c.value or '' }}</strong>
+            {% if c.is_mandatory %}<span class="badge badge-primary">Mandatory</span>{% else %}<span class="badge badge-muted">Optional</span>{% endif %}
+            <div class="text-muted">{{ c.description }}</div>
+          </div>
+          <form method="POST" action="{{ url_for('admin.delete_criterion', scholarship_id=s.id, criterion_id=c.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="small text-muted">No structured eligibility rules added yet.</p>
+  {% endif %}
+
+  <form method="POST" action="{{ url_for('admin.add_criterion', scholarship_id=s.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="crit_field">Profile field</label>
+        <select class="form-control" id="crit_field" name="field" required>
+          {% for f in fields %}
+            <option value="{{ f }}">{{ f }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="crit_op">Operator</label>
+        <select class="form-control" id="crit_op" name="operator" required>
+          {% for op in operators %}
+            <option value="{{ op }}">{{ op }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="crit_val">Value (e.g. 250000 or SC,ST)</label>
+        <input class="form-control" type="text" id="crit_val" name="value" placeholder="Leave blank for is_true / is_false">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="crit_desc">Human-readable description</label>
+      <input class="form-control" type="text" id="crit_desc" name="description" required placeholder="e.g. Annual family income must not exceed Rs. 2,50,000">
+    </div>
+    <div class="d-flex justify-between align-center flex-wrap gap-2">
+      <label class="form-check">
+        <input type="checkbox" name="is_mandatory" checked>
+        <span>Mandatory criterion</span>
+      </label>
+      <button type="submit" class="btn btn-outline btn-sm">+ Add rule</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+{% endblock %}

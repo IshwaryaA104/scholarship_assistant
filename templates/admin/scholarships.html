@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Manage Scholarships{% endblock %}
+{% block page_title %}Admin · Manage Scholarships (NSP){% endblock %}
+
+{% block content %}
+
+<div class="card mb-3">
+  <div class="d-flex justify-between align-center flex-wrap gap-2">
+    <div>
+      <h4 class="card-title" style="margin-bottom:.2rem;">Official Scholarship Records</h4>
+      <p class="small text-muted" style="margin:0;">
+        Add only genuine schemes copied from official portals such as the
+        <a href="{{ nsp_url }}" target="_blank" rel="noopener noreferrer">National Scholarship Portal (scholarships.gov.in)</a>.
+        Sample rows are permanently hidden from students.
+      </p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <a href="{{ nsp_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">Open NSP ↗</a>
+      <a href="{{ url_for('admin.new_scholarship') }}" class="btn btn-primary btn-sm">+ Add scholarship</a>
+    </div>
+  </div>
+</div>
+
+{% if scholarships %}
+<div class="card" style="overflow-x:auto;">
+  <table class="adm-table">
+    <thead>
+      <tr>
+        <th>Scholarship</th>
+        <th>Status</th>
+        <th>Deadline</th>
+        <th>Last Verified</th>
+        <th>Links</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for s in scholarships %}
+        <tr>
+          <td>
+            <div class="fw-bold">{{ s.name }}</div>
+            <div class="small text-muted">{{ s.provider }}</div>
+            <div class="d-flex gap-1 flex-wrap mt-1">
+              {% if s.is_sample %}
+                <span class="badge badge-tone-muted">Legacy sample (hidden)</span>
+              {% elif s.is_verified %}
+                <span class="badge badge-tone-success">Verified</span>
+              {% else %}
+                <span class="badge badge-tone-warning">Unverified draft</span>
+              {% endif %}
+              {% if not s.is_active %}
+                <span class="badge badge-tone-muted">Inactive</span>
+              {% endif %}
+            </div>
+          </td>
+          <td class="small">{{ (s.application_status or 'unknown')|title }}</td>
+          <td class="small">{{ s.closes_on or 'Not listed' }}</td>
+          <td class="small">
+            {{ s.last_verified_on or 'Not verified' }}
+            {% if s.verified_by_name %}<div class="text-muted">by {{ s.verified_by_name }}</div>{% endif %}
+          </td>
+          <td class="small">
+            {% if s.application_url %}
+              <a href="{{ s.application_url }}" target="_blank" rel="noopener noreferrer">Apply ↗</a>
+            {% elif s.official_url %}
+              <a href="{{ s.official_url }}" target="_blank" rel="noopener noreferrer">Official ↗</a>
+            {% else %}
+              <span class="text-muted">No link</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="d-flex gap-1 flex-wrap">
+              {% if not s.is_sample %}
+                <a href="{{ url_for('admin.edit_scholarship', scholarship_id=s.id) }}" class="btn btn-outline btn-sm">Edit</a>
+                <form method="POST" action="{{ url_for('admin.toggle_scholarship', scholarship_id=s.id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-outline btn-sm">{{ 'Hide' if s.is_active else 'Show' }}</button>
+                </form>
+              {% endif %}
+              <form method="POST" action="{{ url_for('admin.delete_scholarship', scholarship_id=s.id) }}"
+                    onsubmit="return confirm('Delete this scholarship record permanently?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="card">
+  <div class="empty-state">
+    <div class="empty-icon">🏛️</div>
+    <h4>No scholarship records yet</h4>
+    <p>Add verified schemes from the official National Scholarship Portal.</p>
+    <a href="{{ url_for('admin.new_scholarship') }}" class="btn btn-primary">+ Add scholarship</a>
+  </div>
+</div>
+{% endif %}
+
+<style>
+  .adm-table { width: 100%; border-collapse: collapse; }
+  .adm-table th, .adm-table td { text-align: left; padding: .7rem .6rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .adm-table th { font-size: .82rem; text-transform: uppercase; color: var(--text-muted); }
+  .badge-tone-success { background: var(--success); color: #fff; }
+  .badge-tone-warning { background: var(--warning); color: #fff; }
+  .badge-tone-muted { background: #64748b; color: #fff; }
+</style>
+
+{% endblock %}

@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+{% block title %}Documents &amp; Verification{% endblock %}
+{% block page_title %}Documents &amp; Verification{% endblock %}
+
+{% block content %}
+
+{% set pct = summary.percent|int(0) %}
+{% set ring_color = 'var(--success)' if pct >= 80 else ('var(--warning)' if pct >= 50 else 'var(--danger)') %}
+
+<div class="grid grid-2-1 mb-3">
+
+  <!-- LEFT: Aadhaar status + document upload cards -->
+  <div class="side-col">
+
+    <!-- Aadhaar Verification Workflow (NO fake OTP, NO number/OTP storage) -->
+    <div class="card aadhaar-card">
+      <div class="card-header">
+        <h4 class="card-title">🪪 Aadhaar Identity Verification</h4>
+        <span class="badge badge-tone-{{ aadhaar.tone }}">{{ aadhaar.label }}</span>
+      </div>
+      <p class="small" style="margin:0 0 .6rem;">
+        <strong>Status:</strong> {{ aadhaar.integration.status_text }}.
+        {% if aadhaar.updated_at %}
+          <span class="text-muted"> · Updated {{ aadhaar.updated_at }}</span>
+        {% endif %}
+      </p>
+      <div class="notice-box notice-info mb-2">
+        {{ aadhaar.integration.disclaimer }}
+      </div>
+      <div class="d-flex align-center gap-2 flex-wrap">
+        <form method="POST" action="{{ url_for('documents.request_aadhaar') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-outline btn-sm">
+            {{ 'Re-check provider availability' if aadhaar.status == 'pending_provider' else 'Request Aadhaar verification' }}
+          </button>
+        </form>
+        <span class="small text-muted">No Aadhaar number or OTP is ever asked or stored here.</span>
+      </div>
+    </div>
+
+    <!-- Intro -->
+    <div class="card">
+      <h4 class="card-title" style="margin-bottom:.25rem;">📁 Upload &amp; verify your documents</h4>
+      <p class="small text-muted" style="margin:0 0 .6rem;">
+        Upload each document individually (<strong>PDF, PNG, JPG, JPEG</strong>, max 5 MB).
+        Files are stored privately outside the public web folder.
+      </p>
+      <div class="notice-box notice-warn">
+        <strong>How verification works:</strong>
+        Automated OCR checks only read text to help catch unreadable files or wrong document types —
+        they are <strong>not</strong> official verification. Documents become <strong>Verified</strong>
+        only after review by an administrator or an authorized issuer API.
+        <br>
+        <span class="small">Issuer API status: <em>{{ issuer_info.status_text }}</em>.</span>
+        {% if not ocr_info.tesseract_binary %}
+          <br><span class="small">Image OCR (Tesseract) is not installed on this server; uploaded images go directly to manual admin verification.</span>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if documents %}
+    <div class="doc-list">
+      {% for d in documents %}
+        <div class="card doc-card doc-{{ d.status }}">
+          <div class="doc-head">
+            <div>
+              <h4 class="card-title" style="margin-bottom:.15rem;">
+                {{ d.status_icon }} {{ d.name }}
+              </h4>
+              <div class="small text-muted">
+                Needed by {{ d.needed_by }} verified/active scholarship{{ '' if d.needed_by == 1 else 's' }}
+              </div>
+            </div>
+            <span class="badge badge-tone-{{ d.status_tone }}">{{ d.status_label }}</span>
+          </div>
+
+          {% if d.description %}<p class="small" style="margin:0;">{{ d.description }}</p>{% endif %}
+
+          {% if d.code == 'aadhaar' %}
+            <p class="small notice-box notice-info" style="margin:0;">
+              <strong>Privacy tip:</strong> Upload a <strong>masked Aadhaar</strong> copy (first 8 digits hidden)
+              downloaded from the official UIDAI portal.
+            </p>
+          {% endif %}
+
+          {% if d.status == 'rejected' and d.rejection_reason %}
+            <div class="notice-box notice-danger">
+              <strong>Rejection reason:</strong> {{ d.rejection_reason }}
+              <br><span class="small">Please re-upload a corrected copy below.</span>
+            </div>
+          {% endif %}
+
+          {% if d.has_file %}
+            <div class="doc-meta small">
+              <div>
+                <strong>Uploaded file:</strong> {{ d.original_filename or 'document' }}
+                {% if d.uploaded_at %}<span class="text-muted"> · {{ d.uploaded_at }}</span>{% endif %}
+              </div>
+              {% if d.verification_source_label %}
+                <div><strong>Verification source:</strong> {{ d.verification_source_label }}</div>
+              {% endif %}
+              {% if d.findings and d.findings.note %}
+                <div class="text-muted"><strong>Automated check note:</strong> {{ d.findings.note }}</div>
+              {% endif %}
+              <div class="d-flex gap-2 mt-1 flex-wrap">
+                <a href="{{ url_for('documents.view_file', doc_row_id=d.student_document_id) }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">
+                  View file
+                </a>
+                <a href="{{ url_for('documents.view_file', doc_row_id=d.student_document_id, download=1) }}" class="btn btn-outline btn-sm">
+                  Download
+                </a>
+              </div>
+            </div>
+          {% elif d.status == 'available' %}
+            <div class="notice-box notice-warn small">
+              Previously marked available without a file. Please upload a copy so it can be verified.
+            </div>
+          {% endif %}
+
+          {% if d.status in ('missing', 'available') and d.how_to_get %}
+            <p class="small doc-how"><strong>How to get it:</strong> {{ d.how_to_get }}</p>
+          {% endif %}
+
+          <!-- Upload / re-upload form -->
+          <form method="POST"
+                action="{{ url_for('documents.upload', document_type_id=d.id) }}"
+                enctype="multipart/form-data"
+                class="upload-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="file"
+                   name="document_file"
+                   accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+                   required
+                   class="form-control form-file">
+            <button type="submit" class="btn {{ 'btn-danger' if d.status == 'rejected' else 'btn-primary' }} btn-sm">
+              {% if d.status == 'rejected' %}↻ Re-upload{% elif d.has_file %}↻ Replace file{% else %}⬆ Upload{% endif %}
+            </button>
+          </form>
+        </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="card">
+      <div class="empty-state">
+        <div class="empty-icon">📭</div>
+        <h4>No document types found</h4>
+        <p>The document list is empty. Run <code>python init_db.py</code> only on a fresh setup.</p>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- RIGHT: Summary column -->
+  <div class="side-col">
+    <div class="card text-center">
+      <h4 class="card-title mb-2">Verified documents</h4>
+      <div class="score-ring" data-value="{{ pct }}" data-color="{{ ring_color }}">
+        <div class="score-ring-text">
+          <div class="score-number">{{ pct }}%</div>
+          <div class="score-caption">verified</div>
+        </div>
+      </div>
+      <p class="small text-muted mt-2" style="margin-bottom:0;">
+        {{ summary.verified }} of {{ summary.total }} documents verified
+      </p>
+    </div>
+
+    <div class="card">
+      <h4 class="card-title mb-2">Verification breakdown</h4>
+      <div class="summary-row small"><span>✅ Verified</span><span class="fw-bold">{{ summary.verified }}</span></div>
+      <div class="summary-row small"><span>⏳ Verification Pending</span><span class="fw-bold">{{ summary.pending }}</span></div>
+      <div class="summary-row small"><span>❌ Rejected</span><span class="fw-bold">{{ summary.rejected }}</span></div>
+      <div class="summary-row small"><span>📄 Self-marked (unverified)</span><span class="fw-bold">{{ summary.available }}</span></div>
+      <div class="summary-row small"><span>⬆️ Missing</span><span class="fw-bold">{{ summary.missing }}</span></div>
+    </div>
+
+    <div class="card">
+      <h4 class="card-title mb-2">Certificate verification note</h4>
+      <p class="small text-muted" style="margin:0;">{{ issuer_info.disclaimer }}</p>
+    </div>
+
+    <div class="disclaimer">
+      Only <strong>Verified</strong> documents count as ready in your scholarship readiness score.
+      OCR checks alone never mark a document Verified.
+    </div>
+  </div>
+</div>
+
+<style>
+  .side-col { display: flex; flex-direction: column; gap: 1.2rem; }
+  .doc-list { display: flex; flex-direction: column; gap: 1rem; }
+  .aadhaar-card { border-left: 4px solid var(--primary); }
+  .doc-card { display: flex; flex-direction: column; gap: .65rem; border-left: 4px solid var(--border); }
+  .doc-card.doc-verified { border-left-color: var(--success); }
+  .doc-card.doc-pending { border-left-color: var(--warning); }
+  .doc-card.doc-rejected { border-left-color: var(--danger); }
+  .doc-card.doc-available { border-left-color: var(--warning); }
+  .doc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; flex-wrap: wrap; }
+  .doc-meta { padding: .65rem .8rem; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); }
+  .doc-how { margin: 0; padding: .5rem .7rem; border-radius: 8px; background: rgba(79, 70, 229, .08); }
+  .notice-box { padding: .6rem .8rem; border-radius: 8px; font-size: .86rem; line-height: 1.45; }
+  .notice-info { background: var(--info-light); color: #0c4a6e; border: 1px solid #bae6fd; }
+  .notice-warn { background: var(--warning-light); color: #78350f; border: 1px solid #fde68a; }
+  .notice-danger { background: var(--danger-light); color: #7f1d1d; border: 1px solid #fecaca; }
+  .upload-form { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
+  .form-file { flex: 1; min-width: 200px; padding: .4rem .6rem; font-size: .85rem; }
+  .summary-row { display: flex; justify-content: space-between; padding: .3rem 0; border-bottom: 1px solid var(--border); }
+  .summary-row:last-child { border-bottom: 0; }
+  .badge-tone-success { background: var(--success); color: #fff; }
+  .badge-tone-warning { background: var(--warning); color: #fff; }
+  .badge-tone-danger { background: var(--danger); color: #fff; }
+  .badge-tone-muted { background: #64748b; color: #fff; }
+</style>
+
+<script>
+  document.querySelectorAll('.score-ring[data-value]').forEach(function (el) {
+    el.style.setProperty('--value', el.getAttribute('data-value'));
+    var c = el.getAttribute('data-color');
+    if (c) el.style.setProperty('--ring-color', c);
+  });
+</script>
+
+{% endblock %}

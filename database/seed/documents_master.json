@@ -1,0 +1,12 @@
+[
+  {"code": "income_cert", "name": "Income Certificate", "description": "Certificate of annual family income issued by the competent revenue authority.", "how_to_get": "Apply through your state's e-service / revenue office portal; processing can take several days."},
+  {"code": "community_cert", "name": "Community / Caste Certificate", "description": "Certificate stating your community category, issued by the competent authority.", "how_to_get": "Apply via your state's e-service portal or taluk/revenue office."},
+  {"code": "bonafide", "name": "Bonafide / Study Certificate", "description": "Certificate from your college confirming current enrolment.", "how_to_get": "Request it from your college office or department."},
+  {"code": "marksheet", "name": "Previous Semester Marksheet", "description": "Latest semester or year marksheet showing marks/CGPA.", "how_to_get": "Download from your college portal or collect from the exam cell."},
+  {"code": "aadhaar", "name": "Aadhaar Card", "description": "Government identity document (copy).", "how_to_get": "Keep a clear scanned copy; use the official UIDAI site only if you need a download."},
+  {"code": "bank_passbook", "name": "Bank Passbook (first page)", "description": "Student's own bank account details page for scholarship transfer.", "how_to_get": "Copy the first page of the passbook; confirm the account is active."},
+  {"code": "photo", "name": "Passport-size Photograph", "description": "Recent passport-size photo.", "how_to_get": "Take a recent photo with a plain background."},
+  {"code": "disability_cert", "name": "Disability Certificate", "description": "Certificate issued by a competent medical authority.", "how_to_get": "Issued through the authorised medical board in your district."},
+  {"code": "first_grad_cert", "name": "First Graduate Certificate", "description": "Certificate that you are the first graduate in your family.", "how_to_get": "Apply through your state's revenue / e-service channel."},
+  {"code": "fee_receipt", "name": "College Fee Receipt", "description": "Receipt of the latest tuition fee payment.", "how_to_get": "Collect from your college accounts office."}
+]

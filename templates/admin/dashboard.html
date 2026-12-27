@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Admin Console{% endblock %}
+{% block page_title %}Admin Console{% endblock %}
+
+{% block content %}
+
+<div class="grid grid-4 mb-3">
+  <div class="card stat-card">
+    <div class="stat-icon amber">⏳</div>
+    <div>
+      <div class="stat-value">{{ doc_counts.pending }}</div>
+      <div class="stat-label">Documents pending review</div>
+    </div>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-icon green">✅</div>
+    <div>
+      <div class="stat-value">{{ sch_counts.verified_active }}</div>
+      <div class="stat-label">Verified active scholarships</div>
+    </div>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-icon indigo">📝</div>
+    <div>
+      <div class="stat-value">{{ sch_counts.unverified_active }}</div>
+      <div class="stat-label">Unverified active records</div>
+    </div>
+  </div>
+  <div class="card stat-card">
+    <div class="stat-icon cyan">🗂️</div>
+    <div>
+      <div class="stat-value">{{ sch_counts.sample_rows }}</div>
+      <div class="stat-label">Hidden legacy sample rows</div>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-2 mb-3">
+  <div class="card">
+    <h4 class="card-title mb-1">🗂️ Document Verification Queue</h4>
+    <p class="small text-muted">
+      Review student-uploaded documents (<strong>{{ doc_counts.total_uploaded }}</strong> uploaded,
+      <strong>{{ doc_counts.pending }}</strong> pending, <strong>{{ doc_counts.verified }}</strong> verified,
+      <strong>{{ doc_counts.rejected }}</strong> rejected). Approve to mark <strong>Verified</strong> or
+      reject with a required reason.
+    </p>
+    <div class="d-flex gap-2 flex-wrap">
+      <a href="{{ url_for('admin.documents', status='pending') }}" class="btn btn-primary btn-sm">Pending queue ({{ doc_counts.pending }}) →</a>
+      <a href="{{ url_for('admin.documents', status='all') }}" class="btn btn-outline btn-sm">View all uploaded ({{ doc_counts.total_uploaded }})</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h4 class="card-title mb-1">🏛️ Scholarship Records (NSP)</h4>
+    <p class="small text-muted">
+      Add and maintain verified official scholarship details, eligibility criteria, required documents,
+      deadlines, last verified date, and official Apply Now links.
+    </p>
+    <div class="d-flex gap-2 flex-wrap">
+      <a href="{{ url_for('admin.scholarships') }}" class="btn btn-primary btn-sm">Manage scholarships →</a>
+      <a href="{{ nsp_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">Open NSP ↗</a>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h4 class="card-title mb-2">Integration &amp; OCR Diagnostics</h4>
+  <ul class="checklist">
+    <li class="{{ 'check-done' if ocr_info.tesseract_binary else 'check-partial' }}">
+      <strong>Image OCR (Tesseract):</strong>
+      {{ 'Available' if ocr_info.tesseract_binary else 'Not installed (image uploads go directly to manual admin review)' }}
+    </li>
+    <li class="{{ 'check-done' if ocr_info.pypdf_installed else 'check-partial' }}">
+      <strong>PDF text extraction (pypdf):</strong>
+      {{ 'Installed' if ocr_info.pypdf_installed else 'Not installed' }}
+    </li>
+    <li class="{{ 'check-done' if aadhaar_info.enabled else 'check-partial' }}">
+      <strong>Aadhaar authentication provider:</strong> {{ aadhaar_info.status_text }}
+    </li>
+    <li class="{{ 'check-done' if issuer_info.enabled else 'check-partial' }}">
+      <strong>Certificate issuer API:</strong> {{ issuer_info.status_text }}
+    </li>
+  </ul>
+</div>
+
+{% endblock %}
